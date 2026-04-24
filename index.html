@@ -1,0 +1,3179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Quantum Nexus — Tuhin Reza</title>
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+<!-- Three.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- GSAP -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+<style>
+/* ═══════════════════════════════════════════════
+   DESIGN TOKENS & RESET
+═══════════════════════════════════════════════ */
+:root {
+  --bg-0: #020408;
+  --bg-1: #070d14;
+  --bg-2: #0c1520;
+  --bg-3: #111d2b;
+  --glass: rgba(10,20,35,0.72);
+  --glass-border: rgba(0,180,255,0.12);
+  --accent-blue: #00b4ff;
+  --accent-cyan: #00fff0;
+  --accent-green: #00ff9d;
+  --accent-purple: #9b5de5;
+  --accent-orange: #ff6b35;
+  --text-primary: #e8f4fd;
+  --text-secondary: #7aa8c7;
+  --text-muted: #3a5a72;
+  --nav-width: 260px;
+  --font-display: 'Orbitron', monospace;
+  --font-mono: 'Space Mono', monospace;
+  --font-body: 'Syne', sans-serif;
+  --glow-blue: 0 0 20px rgba(0,180,255,0.4), 0 0 60px rgba(0,180,255,0.15);
+  --glow-green: 0 0 20px rgba(0,255,157,0.4), 0 0 60px rgba(0,255,157,0.15);
+  --glow-purple: 0 0 20px rgba(155,93,229,0.4);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg-0);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--bg-1); }
+::-webkit-scrollbar-thumb { background: var(--accent-blue); border-radius: 2px; }
+
+/* ═══════════════════════════════════════════════
+   CANVAS BACKGROUND
+═══════════════════════════════════════════════ */
+#bg-canvas {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ═══════════════════════════════════════════════
+   GRID OVERLAY
+═══════════════════════════════════════════════ */
+.grid-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(0,180,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,180,255,0.03) 1px, transparent 1px);
+  background-size: 60px 60px;
+}
+
+/* ═══════════════════════════════════════════════
+   SIDEBAR NAV
+═══════════════════════════════════════════════ */
+#sidebar {
+  position: fixed;
+  left: 0; top: 0;
+  width: var(--nav-width);
+  height: 100vh;
+  z-index: 100;
+  background: linear-gradient(180deg, rgba(7,13,20,0.97) 0%, rgba(4,9,16,0.99) 100%);
+  border-right: 1px solid var(--glass-border);
+  display: flex;
+  flex-direction: column;
+  padding: 28px 0 20px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+}
+
+#sidebar::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan), var(--accent-green));
+}
+
+.logo-block {
+  padding: 0 24px 28px;
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.logo-name {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: var(--accent-blue);
+  text-shadow: var(--glow-blue);
+  line-height: 1.2;
+}
+
+.logo-sub {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-muted);
+  letter-spacing: 1.5px;
+  margin-top: 4px;
+}
+
+.logo-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  color: var(--accent-green);
+  letter-spacing: 1px;
+}
+
+.logo-status::before {
+  content: '';
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--accent-green);
+  box-shadow: var(--glow-green);
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.8); }
+}
+
+.nav-section {
+  padding: 18px 0 0;
+}
+
+.nav-section-label {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 2.5px;
+  color: var(--text-muted);
+  padding: 0 24px 8px;
+  text-transform: uppercase;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 24px;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  position: relative;
+  transition: color 0.2s, background 0.2s;
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+}
+
+.nav-item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%; transform: translateY(-50%);
+  height: 0;
+  width: 2px;
+  background: var(--accent-blue);
+  box-shadow: var(--glow-blue);
+  transition: height 0.25s;
+}
+
+.nav-item:hover, .nav-item.active {
+  color: var(--accent-cyan);
+  background: rgba(0,180,255,0.05);
+}
+
+.nav-item:hover::before, .nav-item.active::before {
+  height: 70%;
+}
+
+.nav-item .nav-icon {
+  width: 14px;
+  height: 14px;
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+
+.nav-item.active .nav-icon { opacity: 1; }
+
+.nav-sub-item {
+  padding-left: 48px;
+  font-size: 9px;
+  opacity: 0.7;
+}
+
+.nav-footer {
+  margin-top: auto;
+  padding: 20px 24px 0;
+  border-top: 1px solid var(--glass-border);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  color: var(--text-muted);
+}
+
+/* Mobile toggle */
+#nav-toggle {
+  display: none;
+  position: fixed;
+  top: 16px; left: 16px;
+  z-index: 200;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: 8px;
+  width: 40px; height: 40px;
+  cursor: pointer;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+#nav-toggle span {
+  display: block;
+  width: 20px; height: 1.5px;
+  background: var(--accent-blue);
+  transition: transform 0.3s;
+}
+
+/* ═══════════════════════════════════════════════
+   MAIN CONTENT
+═══════════════════════════════════════════════ */
+#main {
+  margin-left: var(--nav-width);
+  min-height: 100vh;
+  position: relative;
+  z-index: 10;
+}
+
+/* ═══════════════════════════════════════════════
+   PAGE SECTIONS
+═══════════════════════════════════════════════ */
+.page-section {
+  display: none;
+  min-height: 100vh;
+  padding: 60px 60px 80px;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.5s, transform 0.5s;
+  animation: none;
+}
+
+.page-section.active {
+  display: block;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.section-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  margin-bottom: 60px;
+  padding-bottom: 30px;
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.section-number {
+  font-family: var(--font-display);
+  font-size: 11px;
+  color: var(--accent-blue);
+  letter-spacing: 3px;
+  margin-top: 6px;
+}
+
+.section-title {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 4vw, 48px);
+  font-weight: 900;
+  letter-spacing: 2px;
+  background: linear-gradient(135deg, var(--text-primary) 0%, var(--accent-blue) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1.1;
+}
+
+.section-desc {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  letter-spacing: 1px;
+  margin-top: 8px;
+}
+
+/* ═══════════════════════════════════════════════
+   GLASSMORPHISM CARD
+═══════════════════════════════════════════════ */
+.glass-card {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.3s, transform 0.3s, box-shadow 0.3s;
+}
+
+.glass-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(0,180,255,0.4), transparent);
+}
+
+.glass-card:hover {
+  border-color: rgba(0,180,255,0.3);
+  transform: translateY(-3px);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.4), 0 0 30px rgba(0,180,255,0.1);
+}
+
+/* ═══════════════════════════════════════════════
+   HOME / HERO
+═══════════════════════════════════════════════ */
+#home {
+  padding: 0;
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+}
+
+#hero-canvas {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 1;
+}
+
+.hero-content {
+  position: relative;
+  z-index: 10;
+  padding: 80px 70px;
+  max-width: 800px;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(0,180,255,0.08);
+  border: 1px solid rgba(0,180,255,0.2);
+  border-radius: 100px;
+  padding: 6px 16px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--accent-blue);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 30px;
+}
+
+.hero-badge::before {
+  content: '';
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--accent-green);
+  box-shadow: var(--glow-green);
+  animation: pulse-dot 1.5s ease-in-out infinite;
+}
+
+.hero-name {
+  font-family: var(--font-display);
+  font-size: clamp(40px, 6vw, 80px);
+  font-weight: 900;
+  letter-spacing: 4px;
+  line-height: 1;
+  margin-bottom: 12px;
+  background: linear-gradient(135deg, #fff 0%, var(--accent-blue) 50%, var(--accent-cyan) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: hero-name-in 1s cubic-bezier(0.16,1,0.3,1) 0.3s both;
+}
+
+@keyframes hero-name-in {
+  from { opacity: 0; transform: translateY(40px); letter-spacing: 12px; }
+  to { opacity: 1; transform: translateY(0); letter-spacing: 4px; }
+}
+
+.hero-tagline {
+  font-family: var(--font-mono);
+  font-size: clamp(10px, 1.5vw, 13px);
+  color: var(--accent-cyan);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 28px;
+  animation: fade-up 0.8s ease 0.7s both;
+}
+
+.hero-intro {
+  font-family: var(--font-body);
+  font-size: clamp(14px, 1.6vw, 17px);
+  color: var(--text-secondary);
+  line-height: 1.8;
+  max-width: 600px;
+  margin-bottom: 48px;
+  font-weight: 300;
+  animation: fade-up 0.8s ease 0.9s both;
+}
+
+.hero-ctas {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  animation: fade-up 0.8s ease 1.1s both;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 28px;
+  background: var(--accent-blue);
+  color: #000;
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.3s;
+  box-shadow: var(--glow-blue);
+}
+
+.btn-primary:hover {
+  background: var(--accent-cyan);
+  transform: translateY(-2px);
+  box-shadow: 0 0 30px rgba(0,255,240,0.5);
+}
+
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 28px;
+  background: transparent;
+  color: var(--accent-blue);
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  border: 1px solid var(--accent-blue);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.btn-outline:hover {
+  background: rgba(0,180,255,0.1);
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+  transform: translateY(-2px);
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Hero stats */
+.hero-stats {
+  display: flex;
+  gap: 40px;
+  margin-top: 60px;
+  padding-top: 40px;
+  border-top: 1px solid var(--glass-border);
+  animation: fade-up 0.8s ease 1.3s both;
+}
+
+.hero-stat-num {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--accent-blue);
+  text-shadow: var(--glow-blue);
+}
+
+.hero-stat-label {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  color: var(--text-muted);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+
+/* Quote rotator */
+.quote-rotator {
+  position: absolute;
+  bottom: 40px;
+  right: 60px;
+  max-width: 360px;
+  z-index: 10;
+  padding: 20px 24px;
+  background: rgba(7,13,20,0.8);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  backdrop-filter: blur(20px);
+  animation: fade-up 1s ease 1.5s both;
+}
+
+.quote-text {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-secondary);
+  line-height: 1.7;
+  font-style: italic;
+}
+
+.quote-author {
+  font-family: var(--font-display);
+  font-size: 8px;
+  color: var(--accent-blue);
+  letter-spacing: 2px;
+  margin-top: 10px;
+}
+
+/* Quick links grid */
+.quick-links-section {
+  padding: 60px 70px;
+  background: linear-gradient(180deg, transparent 0%, var(--bg-1) 100%);
+}
+
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+  margin-top: 40px;
+}
+
+.quick-card {
+  padding: 28px;
+  cursor: pointer;
+}
+
+.quick-card-icon {
+  font-size: 28px;
+  margin-bottom: 14px;
+  display: block;
+}
+
+.quick-card-title {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+
+.quick-card-desc {
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  font-weight: 300;
+}
+
+.quick-card-arrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--accent-blue);
+  letter-spacing: 1px;
+  margin-top: 16px;
+  transition: gap 0.2s;
+}
+
+.quick-card:hover .quick-card-arrow { gap: 10px; }
+
+/* ═══════════════════════════════════════════════
+   ABOUT PAGES
+═══════════════════════════════════════════════ */
+.about-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30px;
+}
+
+.timeline {
+  position: relative;
+  padding-left: 30px;
+}
+
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 1px;
+  background: linear-gradient(180deg, var(--accent-blue), var(--accent-purple), transparent);
+}
+
+.timeline-item {
+  position: relative;
+  margin-bottom: 32px;
+}
+
+.timeline-item::before {
+  content: '';
+  position: absolute;
+  left: -34px; top: 6px;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--accent-blue);
+  box-shadow: var(--glow-blue);
+}
+
+.timeline-year {
+  font-family: var(--font-display);
+  font-size: 9px;
+  color: var(--accent-blue);
+  letter-spacing: 2px;
+  margin-bottom: 4px;
+}
+
+.timeline-title {
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+
+.timeline-desc {
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.7;
+  font-weight: 300;
+}
+
+/* Skills bars */
+.skill-row {
+  margin-bottom: 20px;
+}
+
+.skill-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.skill-label { color: var(--text-secondary); text-transform: uppercase; }
+.skill-pct { color: var(--accent-blue); }
+
+.skill-bar-bg {
+  height: 4px;
+  background: rgba(0,180,255,0.1);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.skill-bar-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
+  box-shadow: var(--glow-blue);
+  transition: width 1.5s cubic-bezier(0.4,0,0.2,1);
+  width: 0;
+}
+
+/* Tags */
+.tag {
+  display: inline-block;
+  padding: 4px 10px;
+  background: rgba(0,180,255,0.08);
+  border: 1px solid rgba(0,180,255,0.2);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  color: var(--accent-blue);
+  letter-spacing: 1px;
+  margin: 3px;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.tag:hover {
+  background: rgba(0,180,255,0.15);
+  border-color: rgba(0,180,255,0.4);
+}
+
+.tag.green {
+  color: var(--accent-green);
+  background: rgba(0,255,157,0.08);
+  border-color: rgba(0,255,157,0.2);
+}
+
+.tag.purple {
+  color: var(--accent-purple);
+  background: rgba(155,93,229,0.08);
+  border-color: rgba(155,93,229,0.2);
+}
+
+.tag.orange {
+  color: var(--accent-orange);
+  background: rgba(255,107,53,0.08);
+  border-color: rgba(255,107,53,0.2);
+}
+
+/* ═══════════════════════════════════════════════
+   SCIENCE PAGES
+═══════════════════════════════════════════════ */
+.topic-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 24px;
+  margin-top: 30px;
+}
+
+.topic-card {
+  padding: 32px;
+  cursor: pointer;
+}
+
+.topic-card-tag {
+  font-family: var(--font-display);
+  font-size: 8px;
+  letter-spacing: 2px;
+  color: var(--accent-cyan);
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.topic-card-title {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--text-primary);
+  margin-bottom: 12px;
+  line-height: 1.3;
+}
+
+.topic-card-body {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.8;
+  font-weight: 300;
+}
+
+/* Simulation canvas */
+.sim-canvas-wrap {
+  position: relative;
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg-1);
+  margin-top: 20px;
+}
+
+.sim-canvas-wrap canvas {
+  display: block;
+  width: 100%;
+}
+
+.sim-label {
+  position: absolute;
+  top: 12px; left: 12px;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  color: var(--accent-green);
+  letter-spacing: 1.5px;
+  background: rgba(0,0,0,0.5);
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+/* Equation display */
+.equation-block {
+  background: var(--bg-2);
+  border: 1px solid var(--glass-border);
+  border-left: 3px solid var(--accent-blue);
+  border-radius: 0 8px 8px 0;
+  padding: 18px 24px;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  color: var(--accent-cyan);
+  letter-spacing: 2px;
+  margin: 20px 0;
+  text-align: center;
+}
+
+/* ═══════════════════════════════════════════════
+   PHILOSOPHY PAGES
+═══════════════════════════════════════════════ */
+.essay-block {
+  max-width: 720px;
+}
+
+.essay-block h3 {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin: 36px 0 14px;
+  letter-spacing: 1px;
+}
+
+.essay-block p {
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 2;
+  margin-bottom: 18px;
+  font-weight: 300;
+}
+
+.pull-quote {
+  border-left: 3px solid var(--accent-purple);
+  padding: 16px 24px;
+  margin: 28px 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--accent-purple);
+  line-height: 1.7;
+  font-style: italic;
+  background: rgba(155,93,229,0.05);
+  border-radius: 0 8px 8px 0;
+}
+
+.philosopher-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px;
+  margin-top: 30px;
+}
+
+.philosopher-card {
+  padding: 24px;
+  text-align: center;
+}
+
+.philosopher-name {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: var(--accent-purple);
+  margin-bottom: 4px;
+  text-transform: uppercase;
+}
+
+.philosopher-era {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  color: var(--text-muted);
+  letter-spacing: 1px;
+  margin-bottom: 12px;
+}
+
+.philosopher-desc {
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.7;
+  font-weight: 300;
+}
+
+/* ═══════════════════════════════════════════════
+   GEOPOLITICS / GLOBE
+═══════════════════════════════════════════════ */
+#globe-canvas-wrap {
+  height: 500px;
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  background: var(--bg-1);
+  margin-bottom: 30px;
+}
+
+#globe-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.globe-info-panel {
+  position: absolute;
+  top: 20px; right: 20px;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  padding: 16px 20px;
+  backdrop-filter: blur(20px);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-secondary);
+  max-width: 200px;
+}
+
+.globe-info-title {
+  font-family: var(--font-display);
+  font-size: 10px;
+  color: var(--accent-blue);
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+}
+
+.analysis-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 30px;
+}
+
+.analysis-card {
+  padding: 28px;
+}
+
+.analysis-card h4 {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  color: var(--accent-orange);
+  margin-bottom: 12px;
+  text-transform: uppercase;
+}
+
+.analysis-card p {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.8;
+  font-weight: 300;
+}
+
+/* Data bar chart */
+.data-chart {
+  margin-top: 20px;
+}
+
+.data-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.data-bar-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-secondary);
+  width: 100px;
+  text-align: right;
+  letter-spacing: 0.5px;
+}
+
+.data-bar-track {
+  flex: 1;
+  height: 6px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.data-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 1.5s cubic-bezier(0.4,0,0.2,1);
+  width: 0;
+}
+
+.data-bar-val {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-muted);
+  width: 50px;
+}
+
+/* ═══════════════════════════════════════════════
+   ACADEMIC PORTFOLIO
+═══════════════════════════════════════════════ */
+.achievement-list {
+  list-style: none;
+}
+
+.achievement-list li {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--glass-border);
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  font-weight: 300;
+}
+
+.achievement-list li::before {
+  content: '◆';
+  color: var(--accent-blue);
+  font-size: 8px;
+  margin-top: 5px;
+  flex-shrink: 0;
+}
+
+.course-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.course-card {
+  padding: 20px;
+}
+
+.course-label {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 1.5px;
+  color: var(--accent-green);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.course-name {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.course-grade {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--accent-blue);
+  margin-top: 10px;
+}
+
+/* ═══════════════════════════════════════════════
+   CONNECT / CONTACT
+═══════════════════════════════════════════════ */
+.terminal-form {
+  background: var(--bg-1);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  padding: 0;
+  font-family: var(--font-mono);
+  overflow: hidden;
+  max-width: 640px;
+}
+
+.terminal-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--bg-2);
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.terminal-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+}
+
+.terminal-title {
+  font-size: 9px;
+  color: var(--text-muted);
+  letter-spacing: 1.5px;
+  margin-left: 8px;
+}
+
+.terminal-body {
+  padding: 28px;
+}
+
+.terminal-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.terminal-prompt {
+  color: var(--accent-green);
+  font-size: 11px;
+  padding-top: 10px;
+  flex-shrink: 0;
+}
+
+.terminal-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--glass-border);
+  color: var(--accent-cyan);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 8px 0;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.terminal-input:focus { border-color: var(--accent-blue); }
+.terminal-input::placeholder { color: var(--text-muted); }
+
+textarea.terminal-input {
+  resize: vertical;
+  min-height: 80px;
+  border: 1px solid var(--glass-border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  background: rgba(0,0,0,0.2);
+  margin-top: 4px;
+}
+
+textarea.terminal-input:focus {
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 1px rgba(0,180,255,0.1);
+}
+
+.social-links {
+  display: flex;
+  gap: 16px;
+  margin-top: 40px;
+  flex-wrap: wrap;
+}
+
+.social-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-secondary);
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+}
+
+.social-link:hover {
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+  background: rgba(0,180,255,0.05);
+}
+
+/* ═══════════════════════════════════════════════
+   UTILITY
+═══════════════════════════════════════════════ */
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30px;
+}
+
+.three-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 24px;
+}
+
+.p-20 { padding: 20px; }
+.p-24 { padding: 24px; }
+.p-28 { padding: 28px; }
+.p-32 { padding: 32px; }
+
+.mb-8 { margin-bottom: 8px; }
+.mb-12 { margin-bottom: 12px; }
+.mb-16 { margin-bottom: 16px; }
+.mb-20 { margin-bottom: 20px; }
+.mb-24 { margin-bottom: 24px; }
+.mb-30 { margin-bottom: 30px; }
+.mb-40 { margin-bottom: 40px; }
+
+.label {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  color: var(--text-muted);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.value {
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--text-primary);
+  font-weight: 400;
+}
+
+.highlight-text {
+  color: var(--accent-blue);
+  font-weight: 600;
+}
+
+.section-subtitle {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: var(--text-primary);
+  margin: 40px 0 20px;
+  text-transform: uppercase;
+}
+
+.divider {
+  height: 1px;
+  background: var(--glass-border);
+  margin: 30px 0;
+}
+
+/* notification toast */
+#toast {
+  position: fixed;
+  bottom: 30px; right: 30px;
+  background: var(--glass);
+  border: 1px solid var(--accent-green);
+  border-radius: 10px;
+  padding: 14px 20px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--accent-green);
+  letter-spacing: 1px;
+  z-index: 9999;
+  transform: translateY(80px);
+  opacity: 0;
+  transition: all 0.4s cubic-bezier(0.4,0,0.2,1);
+  backdrop-filter: blur(20px);
+}
+
+#toast.show {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+/* ═══════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════ */
+@media (max-width: 900px) {
+  #sidebar {
+    transform: translateX(-100%);
+  }
+  #sidebar.open {
+    transform: translateX(0);
+  }
+  #main { margin-left: 0; }
+  #nav-toggle { display: flex; }
+  .hero-content { padding: 80px 30px 60px; }
+  .quick-links-section { padding: 40px 24px; }
+  .page-section { padding: 40px 24px 60px; }
+  .two-col, .about-grid, .analysis-grid { grid-template-columns: 1fr; }
+  .quote-rotator { display: none; }
+  .hero-stats { gap: 24px; }
+  #globe-canvas-wrap { height: 300px; }
+}
+
+@media (max-width: 600px) {
+  .three-col { grid-template-columns: 1fr; }
+  .topic-grid { grid-template-columns: 1fr; }
+  .philosopher-grid { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- Background canvas -->
+<canvas id="bg-canvas"></canvas>
+<div class="grid-overlay"></div>
+
+<!-- Mobile nav toggle -->
+<button id="nav-toggle" onclick="toggleNav()" aria-label="Toggle navigation">
+  <span></span><span></span><span></span>
+</button>
+
+<!-- ═══════════════ SIDEBAR ═══════════════ -->
+<nav id="sidebar" role="navigation" aria-label="Main navigation">
+  <div class="logo-block">
+    <div class="logo-name">TUHIN REZA</div>
+    <div class="logo-sub">QUANTUM NEXUS // v2.0</div>
+    <div class="logo-status">SYSTEM ONLINE</div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label">// Dashboard</div>
+    <button class="nav-item active" onclick="navigate('home')" data-page="home">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+      Home
+    </button>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label">// About</div>
+    <button class="nav-item" onclick="navigate('biography')" data-page="biography">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+      Biography
+    </button>
+    <button class="nav-item" onclick="navigate('aspirations')" data-page="aspirations">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2l2 7h7l-5.5 4 2 7L12 16l-5.5 4 2-7L3 9h7z"/></svg>
+      Aspirations
+    </button>
+    <button class="nav-item" onclick="navigate('skills')" data-page="skills">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg>
+      Skills & Expertise
+    </button>
+    <button class="nav-item" onclick="navigate('values')" data-page="values">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+      Values & Philosophy
+    </button>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label">// Science Nexus</div>
+    <button class="nav-item" onclick="navigate('physics')" data-page="physics">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+      Theoretical Physics
+    </button>
+    <button class="nav-item" onclick="navigate('quantum')" data-page="quantum">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+      Quantum Mechanics
+    </button>
+    <button class="nav-item" onclick="navigate('cosmology')" data-page="cosmology">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+      Cosmology
+    </button>
+    <button class="nav-item" onclick="navigate('projects')" data-page="projects">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Research & Projects
+    </button>
+    <button class="nav-item" onclick="navigate('simulations')" data-page="simulations">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      Simulations
+    </button>
+    <button class="nav-item" onclick="navigate('news')" data-page="news">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/></svg>
+      Science News
+    </button>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label">// Philosophy</div>
+    <button class="nav-item" onclick="navigate('essays')" data-page="essays">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+      Essays & Articles
+    </button>
+    <button class="nav-item" onclick="navigate('thinkers')" data-page="thinkers">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0"/></svg>
+      Key Thinkers
+    </button>
+    <button class="nav-item" onclick="navigate('discourse')" data-page="discourse">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+      Debate & Discourse
+    </button>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label">// Geopolitics</div>
+    <button class="nav-item" onclick="navigate('globe')" data-page="globe">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+      Global Analysis
+    </button>
+    <button class="nav-item" onclick="navigate('strategy')" data-page="strategy">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+      Strategic Perspectives
+    </button>
+    <button class="nav-item" onclick="navigate('dataviz')" data-page="dataviz">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+      Data Visualizations
+    </button>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label">// Academic</div>
+    <button class="nav-item" onclick="navigate('coursework')" data-page="coursework">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 14l9-5-9-5-9 5 9 5z"/><path d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/></svg>
+      Coursework
+    </button>
+    <button class="nav-item" onclick="navigate('extracurricular')" data-page="extracurricular">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
+      Extracurricular
+    </button>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label">// Connect</div>
+    <button class="nav-item" onclick="navigate('contact')" data-page="contact">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+      Contact
+    </button>
+  </div>
+
+  <div class="nav-footer">
+    <div>© 2025 TUHIN REZA</div>
+    <div style="margin-top:4px; color: var(--accent-blue);">GOVT. DEBENDRA COLLEGE</div>
+    <div style="margin-top:4px;">BANGLADESH</div>
+  </div>
+</nav>
+
+<!-- ═══════════════ MAIN CONTENT ═══════════════ -->
+<main id="main">
+
+<!-- ══════════════ HOME ══════════════ -->
+<section id="home" class="page-section active" style="padding:0; display:block; opacity:1; transform:none;">
+  <canvas id="hero-canvas"></canvas>
+
+  <div class="hero-content">
+    <div class="hero-badge">Active Student & Researcher</div>
+    <h1 class="hero-name">TUHIN<br/>REZA</h1>
+    <p class="hero-tagline">Student · Science Enthusiast · Philosopher · Geopolitics Analyst</p>
+    <p class="hero-intro">
+      A 12th-grade student at Govt. Debendra College, Bangladesh, driven by an insatiable curiosity about the fundamental nature of reality. Exploring the frontiers of theoretical physics, the depths of philosophy, and the complex dynamics of geopolitics.
+    </p>
+    <div class="hero-ctas">
+      <button class="btn-primary" onclick="navigate('biography')">Explore Profile →</button>
+      <button class="btn-outline" onclick="navigate('physics')">Science Nexus</button>
+    </div>
+
+    <div class="hero-stats">
+      <div>
+        <div class="hero-stat-num">12<span style="font-size:14px; color:var(--text-muted)">th</span></div>
+        <div class="hero-stat-label">Grade Level</div>
+      </div>
+      <div>
+        <div class="hero-stat-num">3+</div>
+        <div class="hero-stat-label">Fields Explored</div>
+      </div>
+      <div>
+        <div class="hero-stat-num">∞</div>
+        <div class="hero-stat-label">Curiosity Index</div>
+      </div>
+      <div>
+        <div class="hero-stat-num">1</div>
+        <div class="hero-stat-label">Unified Goal</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="quote-rotator" id="quote-rotator">
+    <div class="quote-text" id="quote-text">"The important thing is not to stop questioning. Curiosity has its own reason for existing."</div>
+    <div class="quote-author" id="quote-author">— ALBERT EINSTEIN</div>
+  </div>
+
+  <!-- Quick links below fold -->
+  <div class="quick-links-section">
+    <div style="font-family:var(--font-mono);font-size:9px;letter-spacing:3px;color:var(--text-muted);">// EXPLORE DOMAINS</div>
+    <div class="quick-grid">
+      <div class="glass-card quick-card" onclick="navigate('physics')">
+        <span class="quick-card-icon">⚛️</span>
+        <div class="quick-card-title">Science Nexus</div>
+        <div class="quick-card-desc">Deep dives into quantum mechanics, relativity, string theory, and cosmology with interactive simulations.</div>
+        <div class="quick-card-arrow">Enter Science Nexus →</div>
+      </div>
+      <div class="glass-card quick-card" onclick="navigate('essays')">
+        <span class="quick-card-icon">🧠</span>
+        <div class="quick-card-title">Philosophical Musings</div>
+        <div class="quick-card-desc">Original essays on epistemology, metaphysics, philosophy of science, and the nature of consciousness.</div>
+        <div class="quick-card-arrow">Read Essays →</div>
+      </div>
+      <div class="glass-card quick-card" onclick="navigate('globe')">
+        <span class="quick-card-icon">🌏</span>
+        <div class="quick-card-title">Geopolitical Observatory</div>
+        <div class="quick-card-desc">Analysis of global power dynamics, international relations, and strategic perspectives with data visualizations.</div>
+        <div class="quick-card-arrow">View Observatory →</div>
+      </div>
+      <div class="glass-card quick-card" onclick="navigate('biography')">
+        <span class="quick-card-icon">🎯</span>
+        <div class="quick-card-title">About Tuhin</div>
+        <div class="quick-card-desc">Biography, aspirations, skills, and the values driving the pursuit of theoretical physics at a world-class institution.</div>
+        <div class="quick-card-arrow">Learn More →</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ BIOGRAPHY ══════════════ -->
+<section id="biography" class="page-section">
+  <div class="section-header">
+    <div>
+      <div class="section-number">01 // ABOUT</div>
+      <h2 class="section-title">Biography</h2>
+      <div class="section-desc">The story of a curious mind from Bangladesh</div>
+    </div>
+  </div>
+
+  <div class="two-col mb-40">
+    <div>
+      <div class="glass-card p-28 mb-20">
+        <div class="label mb-12">Personal Profile</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+          <div><div class="label">Full Name</div><div class="value">Tuhin Reza</div></div>
+          <div><div class="label">Status</div><div class="value">12th Grade Student</div></div>
+          <div><div class="label">Institution</div><div class="value">Govt. Debendra College</div></div>
+          <div><div class="label">Country</div><div class="value">Bangladesh 🇧🇩</div></div>
+          <div><div class="label">Primary Interest</div><div class="value">Theoretical Physics</div></div>
+          <div><div class="label">Secondary Interests</div><div class="value">Philosophy · Geopolitics</div></div>
+        </div>
+      </div>
+
+      <div class="glass-card p-28">
+        <div class="label mb-16">Keywords</div>
+        <span class="tag">Quantum Mechanics</span>
+        <span class="tag">Relativity</span>
+        <span class="tag green">Philosophy of Science</span>
+        <span class="tag green">Epistemology</span>
+        <span class="tag purple">Geopolitics</span>
+        <span class="tag purple">IR Theory</span>
+        <span class="tag orange">String Theory</span>
+        <span class="tag orange">Cosmology</span>
+        <span class="tag">Research</span>
+        <span class="tag green">Critical Thinking</span>
+        <span class="tag purple">Bangladesh</span>
+        <span class="tag">Science Communication</span>
+      </div>
+    </div>
+
+    <div>
+      <div class="glass-card p-28">
+        <div class="label mb-16">About</div>
+        <p style="font-size:14px;color:var(--text-secondary);line-height:2;font-weight:300;">
+          Tuhin Reza is a passionate 12th-grade student at Govt. Debendra College in Bangladesh, whose intellectual journey spans the vast terrain between the infinitely large and the infinitely small. Born with an innate curiosity about how the universe works, Tuhin has dedicated his formative years to building a deep understanding of the sciences while simultaneously exploring the philosophical underpinnings of knowledge itself.
+        </p>
+        <p style="font-size:14px;color:var(--text-secondary);line-height:2;font-weight:300;margin-top:16px;">
+          What sets Tuhin apart is his ability to synthesize seemingly disparate fields — the mathematical elegance of quantum field theory, the moral rigor of analytic philosophy, and the strategic calculus of international relations — into a unified worldview. He believes that <span class="highlight-text">understanding the cosmos requires understanding human civilization</span>, and vice versa.
+        </p>
+        <p style="font-size:14px;color:var(--text-secondary);line-height:2;font-weight:300;margin-top:16px;">
+          Raised in Bangladesh, a nation with a rich intellectual heritage and an emerging role in South Asian geopolitics, Tuhin brings a unique global-south perspective to his analyses of both scientific and political phenomena.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-subtitle">Academic Journey</div>
+  <div class="timeline">
+    <div class="timeline-item">
+      <div class="timeline-year">2024 — PRESENT</div>
+      <div class="timeline-title">12th Grade, Science Division</div>
+      <div class="timeline-desc">Enrolled at Govt. Debendra College, Bangladesh. Focused on Physics, Mathematics, Chemistry, and Biology. Pursuing independent research in theoretical physics alongside formal coursework.</div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-year">2022 — 2024</div>
+      <div class="timeline-title">SSC & Transition to Higher Secondary</div>
+      <div class="timeline-desc">Completed Secondary School Certificate with distinction. Developed early interest in quantum mechanics and initiated self-study of advanced mathematics including calculus and linear algebra.</div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-year">2020 — 2022</div>
+      <div class="timeline-title">Early Intellectual Formation</div>
+      <div class="timeline-desc">Began reading foundational texts in physics and philosophy. First encounters with the works of Richard Feynman, Carl Sagan, and Bertrand Russell shaped an interdisciplinary approach to learning.</div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-year">2018 — 2020</div>
+      <div class="timeline-title">Discovery of Science</div>
+      <div class="timeline-desc">Fascination with astronomy and cosmology sparked a broader interest in the fundamental sciences. Began participating in science olympiads and intercollegiate competitions.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ ASPIRATIONS ══════════════ -->
+<section id="aspirations" class="page-section">
+  <div class="section-header">
+    <div>
+      <div class="section-number">02 // ABOUT</div>
+      <h2 class="section-title">Aspirations</h2>
+      <div class="section-desc">The north star of an ambitious scientific mind</div>
+    </div>
+  </div>
+
+  <div class="glass-card p-32 mb-30" style="border-left:3px solid var(--accent-blue);border-radius:0 16px 16px 0;">
+    <div class="label mb-12">Primary Goal</div>
+    <p style="font-family:var(--font-display);font-size:clamp(16px,2.5vw,22px);color:var(--text-primary);font-weight:800;letter-spacing:1px;line-height:1.4;">
+      To study Theoretical Physics at a world-class engineering and research university, contributing to the foundational understanding of quantum gravity, string theory, and the unification of fundamental forces.
+    </p>
+  </div>
+
+  <div class="two-col mb-30">
+    <div class="glass-card p-28">
+      <div class="label mb-12">Target Institutions</div>
+      <div style="space-y:16px;">
+        <div style="padding:12px 0;border-bottom:1px solid var(--glass-border);">
+          <div style="font-family:var(--font-display);font-size:12px;color:var(--accent-blue);letter-spacing:1px;">MIT — Cambridge, USA</div>
+          <div style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono);margin-top:4px;">Department of Physics, Theoretical Physics Track</div>
+        </div>
+        <div style="padding:12px 0;border-bottom:1px solid var(--glass-border);">
+          <div style="font-family:var(--font-display);font-size:12px;color:var(--accent-blue);letter-spacing:1px;">Caltech — Pasadena, USA</div>
+          <div style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono);margin-top:4px;">Walter Burke Institute for Theoretical Physics</div>
+        </div>
+        <div style="padding:12px 0;border-bottom:1px solid var(--glass-border);">
+          <div style="font-family:var(--font-display);font-size:12px;color:var(--accent-blue);letter-spacing:1px;">ETH Zürich — Switzerland</div>
+          <div style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono);margin-top:4px;">Institute for Theoretical Physics</div>
+        </div>
+        <div style="padding:12px 0;">
+          <div style="font-family:var(--font-display);font-size:12px;color:var(--accent-blue);letter-spacing:1px;">Perimeter Institute — Canada</div>
+          <div style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono);margin-top:4px;">Perimeter Scholars International Program</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass-card p-28">
+      <div class="label mb-12">Research Interests</div>
+      <ul class="achievement-list" style="margin:0;">
+        <li>Quantum Gravity and the reconciliation of General Relativity with Quantum Mechanics</li>
+        <li>String Theory and M-Theory as frameworks for a Theory of Everything</li>
+        <li>Black hole thermodynamics and the information paradox</li>
+        <li>Quantum Field Theory and the Standard Model of particle physics</li>
+        <li>Cosmological models and the origin of spacetime</li>
+        <li>The foundations of quantum mechanics and interpretations</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="glass-card p-32">
+    <div class="label mb-16">The Deeper Motivation</div>
+    <p style="font-size:14px;color:var(--text-secondary);line-height:2;font-weight:300;max-width:800px;">
+      Beyond academic achievement, Tuhin's aspiration to become a theoretical physicist stems from a deeply held conviction that <span class="highlight-text">the most profound questions about existence — why there is something rather than nothing, what the nature of time is, whether consciousness is fundamental — lie at the intersection of physics and philosophy.</span> He envisions a career not merely of equation-solving but of paradigm-shifting: contributing insights that reshape humanity's understanding of its own universe.
+    </p>
+    <p style="font-size:14px;color:var(--text-secondary);line-height:2;font-weight:300;margin-top:16px;max-width:800px;">
+      He also carries a commitment to science communication and education in Bangladesh and the broader developing world — believing that access to frontier scientific thinking should not be geographically or economically gated.
+    </p>
+  </div>
+</section>
+
+<!-- ══════════════ SKILLS ══════════════ -->
+<section id="skills" class="page-section">
+  <div class="section-header">
+    <div>
+      <div class="section-number">03 // ABOUT</div>
+      <h2 class="section-title">Skills & Expertise</h2>
+      <div class="section-desc">A map of competencies, from the technical to the analytical</div>
+    </div>
+  </div>
+
+  <div class="two-col mb-30">
+    <div class="glass-card p-28">
+      <div class="label mb-20">Scientific Competencies</div>
+      <div class="skill-row">
+        <div class="skill-header"><span class="skill-label">Theoretical Physics</span><span class="skill-pct">88%</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar-fill" data-width="88" style="background:linear-gradient(90deg,var(--accent-blue),var(--accent-cyan))"></div></div>
+      </div>
+      <div class="skill-row">
+        <div class="skill-header"><span class="skill-label">Advanced Mathematics</span><span class="skill-pct">82%</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar-fill" data-width="82" style="background:linear-gradient(90deg,var(--accent-blue),var(--accent-cyan))"></div></div>
+      </div>
+      <div class="skill-row">
+        <div class="skill-header"><span class="skill-label">Quantum Mechanics</span><span class="skill-pct">78%</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar-fill" data-width="78" style="background:linear-gradient(90deg,var(--accent-blue),var(--accent-cyan))"></div></div>
+      </div>
+      <div class="skill-row">
+        <div class="skill-header"><span class="skill-label">Chemistry</span><span class="skill-pct">75%</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar-fill" data-width="75" style="background:linear-gradient(90deg,var(--accent-blue),var(--accent-cyan))"></div></div>
+      </div>
+      <div class="skill-row">
+        <div class="skill-header"><span class="skill-label">Cosmology</span><span class="skill-pct">80%</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar-fill" data-width="80" style="background:linear-gradient(90deg,var(--accent-blue),var(--accent-cyan))"></div></div>
+      </div>
+    </div>
+
+    <div class="glass-card p-28">
+      <div class="label mb-20">Analytical & Soft Skills</div>
+      <div class="skill-row">
+        <div class="skill-header"><span class="skill-label">Critical Analysis</span><span class="skill-pct">92%</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar-fill" data-width="92" style="background:linear-gradient(90deg,var(--accent-green),#00ccaa)"></div></div>
+      </div>
+      <div class="skill-row">
+        <div class="skill-header"><span class="skill-label">Research & Synthesis</span><span class="skill-pct">88%</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar-fill" data-width="88" style="background:linear-gradient(90deg,var(--accent-green),#00ccaa)"></div></div>
+      </div>
+      <div class="skill-row">
+        <div class="skill-header"><span class="skill-label">Scientific Writing</span><span class="skill-pct">80%</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar-fill" data-width="80" style="background:linear-gradient(90deg,var(--accent-green),#00ccaa)"></div></div>
+      </div>
+      <div class="skill-row">
+        <div class="skill-header"><span class="skill-label">Philosophical Reasoning</span><span class="skill-pct">85%</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar-fill" data-width="85" style="background:linear-gradient(90deg,var(--accent-green),#00ccaa)"></div></div>
+      </div>
+      <div class="skill-row">
+        <div class="skill-header"><span class="skill-label">Geopolitical Analysis</span><span class="skill-pct">82%</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar-fill" data-width="82" style="background:linear-gradient(90deg,var(--accent-green),#00ccaa)"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-subtitle">Technical Tools & Languages</div>
+  <div class="three-col">
+    <div class="glass-card p-24">
+      <div class="label mb-12">Languages</div>
+      <span class="tag">Bengali (Native)</span>
+      <span class="tag green">English (Proficient)</span>
+      <span class="tag purple">Arabic (Basic)</span>
+    </div>
+    <div class="glass-card p-24">
+      <div class="label mb-12">Technical Tools</div>
+      <span class="tag">Python (Learning)</span>
+      <span class="tag green">LaTeX</span>
+      <span class="tag orange">Wolfram Alpha</span>
+      <span class="tag">GeoGebra</span>
+    </div>
+    <div class="glass-card p-24">
+      <div class="label mb-12">Platforms</div>
+      <span class="tag">arXiv.org</span>
+      <span class="tag green">Khan Academy</span>
+      <span class="tag purple">MIT OpenCourseWare</span>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ VALUES ══════════════ -->
+<section id="values" class="page-section">
+  <div class="section-header">
+    <div>
+      <div class="section-number">04 // ABOUT</div>
+      <h2 class="section-title">Values & Philosophy</h2>
+      <div class="section-desc">The ethical and intellectual compass</div>
+    </div>
+  </div>
+
+  <div class="topic-grid mb-40">
+    <div class="glass-card topic-card">
+      <div class="topic-card-tag">Core Value</div>
+      <div class="topic-card-title">Intellectual Honesty</div>
+      <div class="topic-card-body">Truth-seeking above comfort. Willingness to follow arguments wherever they lead, even when conclusions are uncomfortable. Science and philosophy both demand we revise beliefs in light of evidence and better reasoning.</div>
+    </div>
+    <div class="glass-card topic-card">
+      <div class="topic-card-tag">Core Value</div>
+      <div class="topic-card-title">Epistemic Humility</div>
+      <div class="topic-card-body">Awareness of the limits of one's own knowledge. The universe is incomprehensibly vast and complex; pretending otherwise is the beginning of intellectual stagnation. Uncertainty is not weakness — it is the precondition for discovery.</div>
+    </div>
+    <div class="glass-card topic-card">
+      <div class="topic-card-tag">Core Value</div>
+      <div class="topic-card-title">Universal Curiosity</div>
+      <div class="topic-card-body">No domain of knowledge is truly isolated. The threads connecting physics to philosophy to geopolitics are real and worth following. Interdisciplinary thinking produces insights that pure specialization cannot.</div>
+    </div>
+    <div class="glass-card topic-card">
+      <div class="topic-card-tag">Core Value</div>
+      <div class="topic-card-title">Responsibility of Knowledge</div>
+      <div class="topic-card-body">With understanding comes obligation. Scientific knowledge without ethical consideration is dangerous. The duty to communicate, educate, and apply knowledge responsibly is inseparable from its acquisition.</div>
+    </div>
+    <div class="glass-card topic-card">
+      <div class="topic-card-tag">Core Value</div>
+      <div class="topic-card-title">Global Solidarity</div>
+      <div class="topic-card-body">Science and philosophy belong to all of humanity. Coming from Bangladesh, Tuhin is committed to bridging the gap between global-north intellectual centers and the wider world — advocating for access, representation, and equity in science education.</div>
+    </div>
+    <div class="glass-card topic-card">
+      <div class="topic-card-tag">Core Value</div>
+      <div class="topic-card-title">Aesthetic of Simplicity</div>
+      <div class="topic-card-body">The most profound truths often have the most elegant expressions. E = mc². The simplicity of fundamental physics is not a sign of shallowness but of depth. Beauty in mathematics is a reliable guide to truth.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ PHYSICS ══════════════ -->
+<section id="physics" class="page-section">
+  <div class="section-header">
+    <div>
+      <div class="section-number">05 // SCIENCE</div>
+      <h2 class="section-title">Theoretical Physics</h2>
+      <div class="section-desc">The deep structure of reality, one equation at a time</div>
+    </div>
+  </div>
+
+  <div class="topic-grid mb-40">
+    <div class="glass-card topic-card" onclick="navigate('quantum')">
+      <div class="topic-card-tag">Module 01</div>
+      <div class="topic-card-title">Quantum Mechanics</div>
+      <div class="topic-card-body">Wave-particle duality, the uncertainty principle, Schrödinger's equation, superposition, entanglement. The strange world below the Planck scale where probability replaces certainty.</div>
+      <div class="quick-card-arrow">Explore →</div>
+    </div>
+    <div class="glass-card topic-card">
+      <div class="topic-card-tag">Module 02</div>
+      <div class="topic-card-title">General Relativity</div>
+      <div class="topic-card-body">Einstein's geometric theory of gravity. Spacetime curvature, geodesics, the equivalence principle, gravitational waves, and the prediction of black holes. The macroscopic framework of the cosmos.</div>
+      <div class="quick-card-arrow">Explore →</div>
+    </div>
+    <div class="glass-card topic-card">
+      <div class="topic-card-tag">Module 03</div>
+      <div class="topic-card-title">String Theory</div>
+      <div class="topic-card-body">The radical proposal that fundamental particles are one-dimensional strings vibrating in 10 or 11 dimensions. M-theory, braneworlds, the landscape of possible universes, and supersymmetry.</div>
+      <div class="quick-card-arrow">Explore →</div>
+    </div>
+    <div class="glass-card topic-card" onclick="navigate('cosmology')">
+      <div class="topic-card-tag">Module 04</div>
+      <div class="topic-card-title">Cosmology</div>
+      <div class="topic-card-body">The large-scale structure of the universe. Big Bang nucleosynthesis, cosmic inflation, dark matter and dark energy, the CMB, and the eventual fate of the cosmos.</div>
+      <div class="quick-card-arrow">Explore →</div>
+    </div>
+    <div class="glass-card topic-card">
+      <div class="topic-card-tag">Module 05</div>
+      <div class="topic-card-title">Quantum Field Theory</div>
+      <div class="topic-card-body">The marriage of quantum mechanics with special relativity. Fields as fundamental entities, virtual particles, Feynman diagrams, the Standard Model of particle physics.</div>
+      <div class="quick-card-arrow">Explore →</div>
+    </div>
+    <div class="glass-card topic-card">
+      <div class="topic-card-tag">Module 06</div>
+      <div class="topic-card-title">Quantum Gravity</div>
+      <div class="topic-card-body">The unsolved problem: reconciling quantum mechanics with general relativity. Loop quantum gravity, spin foam models, the holographic principle, and the Planck length as a fundamental scale.</div>
+      <div class="quick-card-arrow">Explore →</div>
+    </div>
+  </div>
+
+  <div class="glass-card p-32">
+    <div class="label mb-16">Personal Reflection</div>
+    <p style="font-size:14px;color:var(--text-secondary);line-height:2;font-weight:300;">
+      What fascinates me most about theoretical physics is not the equations themselves, but what they imply: that reality has a structure, that this structure is mathematical, and that human minds — evolved for savanna survival — can somehow access these deepest truths. <span class="highlight-text">The unreasonable effectiveness of mathematics in describing the natural world, as Wigner put it, remains the most astonishing fact I know.</span>
+    </p>
+  </div>
+</section>
+
+<!-- ══════════════ QUANTUM ══════════════ -->
+<section id="quantum" class="page-section">
+  <div class="section-header">
+    <div>
+      <div class="section-number">06 // SCIENCE</div>
+      <h2 class="section-title">Quantum Mechanics</h2>
+      <div class="section-desc">Where probability reigns and intuition fails</div>
+    </div>
+  </div>
+
+  <div class="equation-block">ψ(x,t) = Ae^(i(kx − ωt)) &nbsp;|&nbsp; ΔxΔp ≥ ℏ/2</div>
+
+  <div class="sim-canvas-wrap mb-30">
+    <canvas id="quantum-canvas" height="220"></canvas>
+    <div class="sim-label">// WAVE FUNCTION SIMULATION</div>
+  </div>
+
+  <div class="two-col mb-30">
+    <div class="essay-block">
+      <h3>Wave-Particle Duality</h3>
+      <p>One of the most startling revelations of 20th-century physics is that quantum objects resist any single classical description. Light, long debated as wave or particle, is both — and neither. The double-slit experiment, which Feynman called "the heart of quantum mechanics," demonstrates that a single photon or electron creates an interference pattern characteristic of waves, yet is detected as a single localized particle.</p>
+      <p>This is not a limitation of measurement but a fundamental feature of reality. The wave function ψ is not a physical wave in space but a probability amplitude — its modulus squared gives the probability density of finding the particle at a given location. Before measurement, the particle exists in superposition; after, it "collapses" into one eigenstate.</p>
+    </div>
+
+    <div class="essay-block">
+      <h3>The Uncertainty Principle</h3>
+      <p>Heisenberg's uncertainty principle (ΔxΔp ≥ ℏ/2) is routinely misunderstood as a limitation of measurement technology. In reality, it reflects something far more profound: position and momentum are complementary observables. The more precisely one is defined, the less well-defined the other is — not because of observer clumsiness, but because the universe itself does not assign simultaneous sharp values to both.</p>
+      <p>This has extraordinary consequences. It explains atomic stability (electrons cannot simply spiral into nuclei), enables quantum tunneling (particles penetrate classically forbidden barriers), and underlies the Casimir effect and zero-point energy of vacuum fluctuations.</p>
+    </div>
+  </div>
+
+  <div class="glass-card p-28 mb-20">
+    <div class="label mb-16">Interpretations of Quantum Mechanics</div>
+    <div class="three-col">
+      <div>
+        <div style="font-family:var(--font-display);font-size:11px;color:var(--accent-blue);letter-spacing:1px;margin-bottom:8px;">COPENHAGEN</div>
+        <p style="font-size:11px;color:var(--text-secondary);line-height:1.7;font-weight:300;">The wavefunction is epistemic — a tool for predictions, not a description of underlying reality. "Shut up and calculate." Measurement causes collapse.</p>
+      </div>
+      <div>
+        <div style="font-family:var(--font-display);font-size:11px;color:var(--accent-green);letter-spacing:1px;margin-bottom:8px;">MANY-WORLDS</div>
+        <p style="font-size:11px;color:var(--text-secondary);line-height:1.7;font-weight:300;">The wavefunction never collapses. All outcomes occur in branching parallel universes. No privileged role for observers. Reality is the universal wavefunction.</p>
+      </div>
+      <div>
+        <div style="font-family:var(--font-display);font-size:11px;color:var(--accent-purple);letter-spacing:1px;margin-bottom:8px;">PILOT WAVE</div>
+        <p style="font-size:11px;color:var(--text-secondary);line-height:1.7;font-weight:300;">De Broglie-Bohm: particles are real and have definite positions, guided by a real pilot wave. Deterministic, but nonlocal. A hidden-variable theory.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ COSMOLOGY ══════════════ -->
+<section id="cosmology" class="page-section">
+  <div class="section-header">
+    <div>
+      <div class="section-number">07 // SCIENCE</div>
+      <h2 class="section-title">Cosmology</h2>
+      <div class="section-desc">The origin, structure, and fate of the universe</div>
+    </div>
+  </div>
+
+  <div class="equation-block">ds² = −c²dt² + a(t)²[dr²/(1−kr²) + r²dΩ²]</div>
+  <div style="font-family:var(--font-mono);font-size:9px;color:var(--text-muted);text-align:center;margin-top:8px;letter-spacing:1px;">— Friedmann–Lemaître–Robertson–Walker Metric</div>
+
+  <div class="sim-canvas-wrap mb-30" style="margin-top:20px;">
+    <canvas id="cosmos-canvas" height="240"></canvas>
+    <div class="sim-label">// COSMIC WEB SIMULATION</div>
+  </div>
+
+  <div class="topic-grid mb-30">
+    <div class="glass-card topic-card">
+      <div class="topic-card-tag">Origin</div>
+      <div class="topic-card-title">The Big Bang & Inflation</div>
+      <div class="topic-card-body">The universe began ~13.8 billion years ago in a state of extreme density and temperature. A period of exponential inflation (10⁻³⁶ to 10⁻³² seconds) smoothed the universe, explaining its large-scale homogeneity and seeding structure through quantum fluctuations.</div>
+    </div>
+    <div class="glass-card topic-card">
+      <div class="topic-card-tag">Mystery</div>
+      <div class="topic-card-title">Dark Matter & Dark Energy</div>
+      <div class="topic-card-body">~27% of the universe is dark matter — invisible but gravitationally influential, inferred from galaxy rotation curves and gravitational lensing. ~68% is dark energy — the mysterious force driving the universe's accelerating expansion.</div>
+    </div>
+    <div class="glass-card topic-card">
+      <div class="topic-card-tag">Fossil Light</div>
+      <div class="topic-card-title">Cosmic Microwave Background</div>
+      <div class="topic-card-body">The CMB is thermal radiation from 380,000 years after the Big Bang — the universe's first light, redshifted to microwave frequencies. Its tiny temperature fluctuations (ΔT/T ~ 10⁻⁵) are the seeds of all cosmic structure.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ PROJECTS ══════════════ -->
+<section id="projects" class="page-section">
+  <div class="section-header">
+    <div>
+      <div class="section-number">08 // SCIENCE</div>
+      <h2 class="section-title">Research & Projects</h2>
+      <div class="section-desc">Independent investigations at the frontier</div>
+    </div>
+  </div>
+
+  <div class="topic-grid mb-30">
+    <div class="glass-card topic-card">
+      <div class="topic-card-tag" style="color:var(--accent-orange);">Independent Research · 2024</div>
+      <div class="topic-card-title">Interpretations of QM: A Comparative Analysis</div>
+      <div class="topic-card-body">A structured review comparing the Copenhagen, Many-Worlds, Pilot Wave, and Relational interpretations of quantum mechanics. Examines each for coherence, parsimony, and empirical equivalence. Concludes that the debate is irreducibly philosophical.</div>
+      <div style="margin-top:16px;"><span class="tag">Quantum Mechanics</span><span class="tag green">Philosophy of Science</span></div>
+    </div>
+    <div class="glass-card topic-card">
+      <div class="topic-card-tag" style="color:var(--accent-orange);">Study Project · 2024</div>
+      <div class="topic-card-title">The Geopolitics of Space: Who Owns Outer Space?</div>
+      <div class="topic-card-body">Analysis of international space law (Outer Space Treaty 1967), emerging commercial space actors, and the geopolitical implications of lunar and asteroid resource extraction. Proposes a framework for equitable space governance.</div>
+      <div style="margin-top:16px;"><span class="tag purple">Geopolitics</span><span class="tag">Space Law</span><span class="tag orange">International Relations</span></div>
+    </div>
+    <div class="glass-card topic-card">
+      <div class="topic-card-tag" style="color:var(--accent-orange);">Essay · 2023</div>
+      <div class="topic-card-title">Is Mathematics Discovered or Invented?</div>
+      <div class="topic-card-body">A philosophical investigation into the ontological status of mathematical objects. Examines Platonism, formalism, and structuralism. Argues for a moderate Platonism in which mathematical structures are real but accessible only through formal systems.</div>
+      <div style="margin-top:16px;"><span class="tag green">Philosophy of Mathematics</span><span class="tag">Platonism</span></div>
+    </div>
+    <div class="glass-card topic-card">
+      <div class="topic-card-tag" style="color:var(--accent-orange);">Ongoing · 2025</div>
+      <div class="topic-card-title">Bangladesh in the Indo-Pacific: Strategic Positioning</div>
+      <div class="topic-card-body">Mapping Bangladesh's emerging strategic role in the Indo-Pacific framework — relationships with India, China, and the US, the Bay of Bengal's strategic value, and how a developing nation can leverage geography in a multipolar world.</div>
+      <div style="margin-top:16px;"><span class="tag purple">Geopolitics</span><span class="tag orange">Bangladesh</span><span class="tag">Indo-Pacific</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ SIMULATIONS ══════════════ -->
+<section id="simulations" class="page-section">
+  <div class="section-header">
+    <div>
+      <div class="section-number">09 // SCIENCE</div>
+      <h2 class="section-title">Interactive Simulations</h2>
+      <div class="section-desc">Physics made visual and tangible</div>
+    </div>
+  </div>
+
+  <div class="two-col mb-30">
+    <div>
+      <div class="label mb-8">Double-Slit Interference</div>
+      <div class="sim-canvas-wrap">
+        <canvas id="slit-canvas" height="200"></canvas>
+        <div class="sim-label">// DOUBLE SLIT</div>
+      </div>
+      <p style="font-size:11px;color:var(--text-muted);margin-top:12px;font-family:var(--font-mono);line-height:1.6;">Interference pattern from coherent waves passing through two slits. Demonstrates wave nature of quantum particles.</p>
+    </div>
+    <div>
+      <div class="label mb-8">N-Body Gravity</div>
+      <div class="sim-canvas-wrap">
+        <canvas id="nbody-canvas" height="200"></canvas>
+        <div class="sim-label">// GRAVITATIONAL N-BODY</div>
+      </div>
+      <p style="font-size:11px;color:var(--text-muted);margin-top:12px;font-family:var(--font-mono);line-height:1.6;">Particles interacting under mutual gravitational attraction. Demonstrates emergent orbital dynamics and chaos.</p>
+    </div>
+  </div>
+
+  <div class="glass-card p-28">
+    <div class="label mb-8">Pendulum Wave</div>
+    <div class="sim-canvas-wrap" style="margin-top:12px;">
+      <canvas id="pendulum-canvas" height="180"></canvas>
+      <div class="sim-label">// PENDULUM WAVE</div>
+    </div>
+    <p style="font-size:11px;color:var(--text-muted);margin-top:12px;font-family:var(--font-mono);line-height:1.6;">Pendulums of varying lengths creating mesmerizing collective wave patterns. A beautiful demonstration of simple harmonic motion and phase relationships.</p>
+  </div>
+</section>
+
+<!-- ══════════════ NEWS ══════════════ -->
+<section id="news" class="page-section">
+  <div class="section-header">
+    <div>
+      <div class="section-number">10 // SCIENCE</div>
+      <h2 class="section-title">Science News & Insights</h2>
+      <div class="section-desc">Tuhin's curated feed of scientific breakthroughs</div>
+    </div>
+  </div>
+
+  <div class="topic-grid">
+    <div class="glass-card topic-card">
+      <div class="topic-card-tag">Quantum Computing · 2025</div>
+      <div class="topic-card-title">Fault-Tolerant Quantum Computation Milestones</div>
+      <div class="topic-card-body">Recent demonstrations of logical qubit architectures with error rates below fault-tolerance thresholds represent a genuine inflection point. The path to cryptographically relevant quantum computers is now measurable in years, not decades.</div>
+      <div style="margin-top:12px;font-family:var(--font-mono);font-size:9px;color:var(--accent-blue);">TUHIN'S TAKE: The implications for computational complexity theory are as interesting as the engineering feat itself.</div>
+    </div>
+    <div class="glass-card topic-card">
+      <div class="topic-card-tag">Astrophysics · 2024</div>
+      <div class="topic-card-title">James Webb Telescope: Early Universe Surprises</div>
+      <div class="topic-card-body">JWST observations of massive, mature galaxies at z > 10 are challenging standard ΛCDM cosmological models. Either our models of early star formation are incomplete, or dark matter behaves differently than expected in the early universe.</div>
+      <div style="margin-top:12px;font-family:var(--font-mono);font-size:9px;color:var(--accent-blue);">TUHIN'S TAKE: This is exactly the kind of anomaly that has historically preceded paradigm shifts.</div>
+    </div>
+    <div class="glass-card topic-card">
+      <div class="topic-card-tag">Particle Physics · 2024</div>
+      <div class="topic-card-title">Muon g-2 Anomaly & Beyond the Standard Model</div>
+      <div class="topic-card-body">The persistent discrepancy between the measured and theoretically predicted magnetic moment of the muon hints at new physics beyond the Standard Model. While the anomaly's statistical significance has fluctuated, it remains one of the best experimental windows into new physics.</div>
+      <div style="margin-top:12px;font-family:var(--font-mono);font-size:9px;color:var(--accent-blue);">TUHIN'S TAKE: If confirmed, this would be the most significant discovery since the Higgs boson.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ ESSAYS ══════════════ -->
+<section id="essays" class="page-section">
+  <div class="section-header">
+    <div>
+      <div class="section-number">11 // PHILOSOPHY</div>
+      <h2 class="section-title">Essays & Articles</h2>
+      <div class="section-desc">Original philosophical writings by Tuhin Reza</div>
+    </div>
+  </div>
+
+  <div class="two-col mb-40">
+    <div class="glass-card p-28">
+      <div class="topic-card-tag" style="color:var(--accent-purple);">Epistemology</div>
+      <div class="topic-card-title" style="font-family:var(--font-display);font-size:15px;font-weight:800;letter-spacing:1px;color:var(--text-primary);margin:8px 0 12px;">The Limits of Scientific Knowledge</div>
+      <p style="font-size:12px;color:var(--text-secondary);line-height:1.8;font-weight:300;">Can science, in principle, answer every question? Or are there domains — consciousness, normative ethics, the fine-tuning problem — where empirical methods are insufficient? This essay argues for a mature scientism that acknowledges its own limits...</p>
+      <div style="margin-top:16px;font-family:var(--font-mono);font-size:9px;color:var(--text-muted);">— 2,400 words · Reading time: 12 min</div>
+    </div>
+    <div class="glass-card p-28">
+      <div class="topic-card-tag" style="color:var(--accent-purple);">Metaphysics</div>
+      <div class="topic-card-title" style="font-family:var(--font-display);font-size:15px;font-weight:800;letter-spacing:1px;color:var(--text-primary);margin:8px 0 12px;">On the Reality of Time</div>
+      <p style="font-size:12px;color:var(--text-secondary);line-height:1.8;font-weight:300;">Physics treats time as a dimension, not a flow. But conscious experience is inseparable from temporal succession. Is the "arrow of time" a physical fact, a cognitive illusion, or a deep bridge between objective structure and subjective experience?</p>
+      <div style="margin-top:16px;font-family:var(--font-mono);font-size:9px;color:var(--text-muted);">— 1,800 words · Reading time: 9 min</div>
+    </div>
+  </div>
+
+  <div class="essay-block">
+    <h3>Featured: Free Will in a Deterministic (or Probabilistic) Universe</h3>
+    <p>The free will debate is among the oldest in philosophy, yet modern physics has not resolved it — it has complicated it. Classical mechanics implied hard determinism: given the initial state of the universe and the laws of physics, every future event was fixed. Laplace's demon, a hypothetical intellect knowing all forces and positions, could predict the entire future of the cosmos.</p>
+    <p>Quantum mechanics disrupted this picture. The probabilistic collapse of the wavefunction introduces fundamental indeterminism. But does this save free will? Not obviously. Random quantum events are not under our control. A will that is partly random is not clearly more "free" than one that is determined.</p>
+    <div class="pull-quote">"The question is not whether our choices are caused — they clearly are — but whether the kind of causation involved is compatible with what we mean by freedom and responsibility."</div>
+    <p>Compatibilism, the dominant position in contemporary analytic philosophy, argues that the relevant sense of freedom is not freedom from causation but freedom from coercion, manipulation, and compulsion. On this view, determinism is not the enemy of freedom but its precondition: stable psychological structures that reliably produce action from reasons.</p>
+    <p>From a physicist's perspective, the debate crystallizes into a question about the relationship between levels of description. Neuroscience describes decisions in terms of neural firing patterns; economics describes them in terms of preference maximization; ethics describes them in terms of reasons and values. Are these levels genuinely distinct, or are they all "just" physics? The answer matters enormously for moral responsibility.</p>
+  </div>
+</section>
+
+<!-- ══════════════ THINKERS ══════════════ -->
+<section id="thinkers" class="page-section">
+  <div class="section-header">
+    <div>
+      <div class="section-number">12 // PHILOSOPHY</div>
+      <h2 class="section-title">Key Thinkers</h2>
+      <div class="section-desc">The intellectual giants on whose shoulders Tuhin stands</div>
+    </div>
+  </div>
+
+  <div class="philosopher-grid mb-40">
+    <div class="glass-card philosopher-card">
+      <div class="philosopher-name">Immanuel Kant</div>
+      <div class="philosopher-era">1724 — 1804</div>
+      <div class="philosopher-desc">The synthetic a priori and the conditions of possible experience. Space and time as forms of intuition, not things in themselves. The categorical imperative as the foundation of morality.</div>
+    </div>
+    <div class="glass-card philosopher-card">
+      <div class="philosopher-name">Karl Popper</div>
+      <div class="philosopher-era">1902 — 1994</div>
+      <div class="philosopher-desc">Falsificationism as the demarcation criterion for science. The open society. Scientific knowledge grows through conjecture and refutation, not inductive confirmation.</div>
+    </div>
+    <div class="glass-card philosopher-card">
+      <div class="philosopher-name">Thomas Kuhn</div>
+      <div class="philosopher-era">1922 — 1996</div>
+      <div class="philosopher-desc">Scientific revolutions occur through paradigm shifts, not gradual accumulation. Normal science vs. revolutionary science. The incommensurability of successive paradigms.</div>
+    </div>
+    <div class="glass-card philosopher-card">
+      <div class="philosopher-name">Bertrand Russell</div>
+      <div class="philosopher-era">1872 — 1970</div>
+      <div class="philosopher-desc">Mathematical logic, logical atomism, epistemology of perception. Tireless advocate for reason, peace, and nuclear disarmament. Philosophy as rigorous analysis.</div>
+    </div>
+    <div class="glass-card philosopher-card">
+      <div class="philosopher-name">Richard Feynman</div>
+      <div class="philosopher-era">1918 — 1988</div>
+      <div class="philosopher-desc">QED and path integral formulation. "The pleasure of finding things out." Science as a way of not fooling yourself. The first great science communicator of the modern era.</div>
+    </div>
+    <div class="glass-card philosopher-card">
+      <div class="philosopher-name">David Hume</div>
+      <div class="philosopher-era">1711 — 1776</div>
+      <div class="philosopher-desc">The problem of induction. Causation as constant conjunction, not necessary connection. The is-ought gap. Empiricism taken to its most challenging conclusions.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ DISCOURSE ══════════════ -->
+<section id="discourse" class="page-section">
+  <div class="section-header">
+    <div>
+      <div class="section-number">13 // PHILOSOPHY</div>
+      <h2 class="section-title">Debate & Discourse</h2>
+      <div class="section-desc">Thought experiments and open questions</div>
+    </div>
+  </div>
+
+  <div class="topic-grid mb-30">
+    <div class="glass-card topic-card">
+      <div class="topic-card-tag" style="color:var(--accent-purple);">Thought Experiment</div>
+      <div class="topic-card-title">The Simulation Hypothesis</div>
+      <div class="topic-card-body">If a civilization can create realistic simulations of minds, and there are many such civilizations, the probability that we are in a base reality is vanishingly small. Is this a philosophical curiosity or a genuine scientific hypothesis? What would falsify it?</div>
+    </div>
+    <div class="glass-card topic-card">
+      <div class="topic-card-tag" style="color:var(--accent-purple);">Open Question</div>
+      <div class="topic-card-title">The Hard Problem of Consciousness</div>
+      <div class="topic-card-body">Why is there subjective experience at all? We can explain functional correlates of consciousness, but not why there is "something it is like" to be conscious. Is this a genuine metaphysical mystery or a linguistic confusion waiting to be dissolved?</div>
+    </div>
+    <div class="glass-card topic-card">
+      <div class="topic-card-tag" style="color:var(--accent-purple);">Debate</div>
+      <div class="topic-card-title">Should We Colonize Mars?</div>
+      <div class="topic-card-body">Technological feasibility aside, is interplanetary colonization ethically justified? Does humanity have an obligation to become multiplanetary for survival? Or should resources go toward solving Earth's problems first? Tuhin argues for a nuanced middle ground.</div>
+    </div>
+    <div class="glass-card topic-card">
+      <div class="topic-card-tag" style="color:var(--accent-purple);">Hypothesis</div>
+      <div class="topic-card-title">The Fermi Paradox & The Great Filter</div>
+      <div class="topic-card-body">If the universe is teeming with potential for life, where is everybody? The silence of the cosmos is either reassuring (filter is behind us) or terrifying (filter is ahead). The answer may be the most important fact about our species' future.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ GLOBE / GEOPOLITICS ══════════════ -->
+<section id="globe" class="page-section">
+  <div class="section-header">
+    <div>
+      <div class="section-number">14 // GEOPOLITICS</div>
+      <h2 class="section-title">Global Analysis</h2>
+      <div class="section-desc">Mapping power, conflict, and cooperation across the planet</div>
+    </div>
+  </div>
+
+  <div id="globe-canvas-wrap">
+    <canvas id="globe-canvas"></canvas>
+    <div class="globe-info-panel">
+      <div class="globe-info-title">// WORLD MAP</div>
+      <div>Interactive globe showing regions of geopolitical interest. Drag to rotate.</div>
+    </div>
+  </div>
+
+  <div class="analysis-grid">
+    <div class="glass-card analysis-card">
+      <h4>South Asia Dynamics</h4>
+      <p>The South Asian subcontinent remains one of the world's most strategically complex regions. India's rise as a great power, Pakistan's nuclear posture, Bangladesh's development trajectory, and China's Belt and Road Initiative all intersect in ways that will define regional stability for decades.</p>
+    </div>
+    <div class="glass-card analysis-card">
+      <h4>The Indo-Pacific Chessboard</h4>
+      <p>The contest for influence across the Indo-Pacific is the defining geopolitical competition of the 21st century. US alliances, Chinese maritime assertiveness, ASEAN balancing, and the Quad's evolving role create a multipolar dynamic where middle powers like Bangladesh have more agency than commonly assumed.</p>
+    </div>
+    <div class="glass-card analysis-card">
+      <h4>Climate & Geopolitics</h4>
+      <p>Climate change is not merely an environmental issue — it is a threat multiplier. Bangladesh, one of the world's most climate-vulnerable nations, faces existential risks from sea-level rise. The intersection of climate vulnerability and geopolitical positioning creates a new category of strategic concern.</p>
+    </div>
+    <div class="glass-card analysis-card">
+      <h4>Technology & Power</h4>
+      <p>Control over semiconductor supply chains, AI development, and critical digital infrastructure has become the new frontier of great-power competition. The technological decoupling between the US and China creates forced choices for developing nations navigating between the two poles.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ STRATEGY ══════════════ -->
+<section id="strategy" class="page-section">
+  <div class="section-header">
+    <div>
+      <div class="section-number">15 // GEOPOLITICS</div>
+      <h2 class="section-title">Strategic Perspectives</h2>
+      <div class="section-desc">Essays on international relations and power dynamics</div>
+    </div>
+  </div>
+
+  <div class="essay-block mb-40">
+    <h3>Bangladesh's Strategic Autonomy in a Multipolar World</h3>
+    <p>Bangladesh occupies a fascinating position in the emerging multipolar order. Squeezed between India and the Bay of Bengal, with a population of 170 million and a rapidly growing economy, Bangladesh is neither a great power nor a marginal state. It is precisely the kind of middle power whose strategic choices are increasingly consequential.</p>
+    <div class="pull-quote" style="border-color:var(--accent-orange);color:var(--accent-orange);background:rgba(255,107,53,0.05);">"Bangladesh's geographical position at the head of the Bay of Bengal gives it a strategic value disproportionate to its conventional power metrics."</div>
+    <p>The Sonadia deep-sea port project, initially proposed with Chinese involvement, and the rivalry between Indian and Chinese infrastructure investment, illustrate the difficult balancing act Dhaka must perform. Too close to Beijing risks alienating Delhi; too close to Washington risks alienating both. The optimal strategy may be strategic ambiguity — leveraging competition among great powers to extract developmental concessions while preserving room for maneuver.</p>
+    <h3>Realist vs. Liberal Frameworks in the Post-2008 Order</h3>
+    <p>The 2008 financial crisis, the 2014 Crimea annexation, and the 2016-2020 period of nationalist populism challenged the post-Cold War liberal international order assumptions. Is the liberal order in terminal decline? Structural realists would say institutions only matter when they serve great-power interests; when they don't, they are discarded. Liberals counter that institutions have created path dependencies and vested interests that persist even under strain.</p>
+    <p>The truth likely lies in between. The liberal order is not dying but transforming — into a more explicitly contested, less US-centric framework where rising powers are simultaneously integrated into and challenging the system's rules.</p>
+  </div>
+</section>
+
+<!-- ══════════════ DATA VIZ ══════════════ -->
+<section id="dataviz" class="page-section">
+  <div class="section-header">
+    <div>
+      <div class="section-number">16 // GEOPOLITICS</div>
+      <h2 class="section-title">Data Visualizations</h2>
+      <div class="section-desc">Making geopolitical data legible and meaningful</div>
+    </div>
+  </div>
+
+  <div class="two-col mb-30">
+    <div class="glass-card p-28">
+      <div class="label mb-20">Military Expenditure (% of GDP, 2024 est.)</div>
+      <div class="data-chart">
+        <div class="data-bar-row"><div class="data-bar-label">USA</div><div class="data-bar-track"><div class="data-bar-fill" data-width="76" style="background:linear-gradient(90deg,var(--accent-blue),var(--accent-cyan))"></div></div><div class="data-bar-val">3.5%</div></div>
+        <div class="data-bar-row"><div class="data-bar-label">Russia</div><div class="data-bar-track"><div class="data-bar-fill" data-width="88" style="background:linear-gradient(90deg,#e53e3e,#ff6b6b)"></div></div><div class="data-bar-val">4.1%</div></div>
+        <div class="data-bar-row"><div class="data-bar-label">China</div><div class="data-bar-track"><div class="data-bar-fill" data-width="50" style="background:linear-gradient(90deg,#f6ad55,#fc8181)"></div></div><div class="data-bar-val">2.3%</div></div>
+        <div class="data-bar-row"><div class="data-bar-label">India</div><div class="data-bar-track"><div class="data-bar-fill" data-width="48" style="background:linear-gradient(90deg,var(--accent-green),#68d391)"></div></div><div class="data-bar-val">2.2%</div></div>
+        <div class="data-bar-row"><div class="data-bar-label">UK</div><div class="data-bar-track"><div class="data-bar-fill" data-width="52" style="background:linear-gradient(90deg,var(--accent-purple),#9f7aea)"></div></div><div class="data-bar-val">2.4%</div></div>
+        <div class="data-bar-row"><div class="data-bar-label">Bangladesh</div><div class="data-bar-track"><div class="data-bar-fill" data-width="28" style="background:linear-gradient(90deg,#48bb78,#68d391)"></div></div><div class="data-bar-val">1.3%</div></div>
+      </div>
+    </div>
+
+    <div class="glass-card p-28">
+      <div class="label mb-20">GDP Growth Rate (%) — Key Economies 2024</div>
+      <div class="data-chart">
+        <div class="data-bar-row"><div class="data-bar-label">India</div><div class="data-bar-track"><div class="data-bar-fill" data-width="90" style="background:linear-gradient(90deg,var(--accent-green),#68d391)"></div></div><div class="data-bar-val">6.8%</div></div>
+        <div class="data-bar-row"><div class="data-bar-label">Bangladesh</div><div class="data-bar-track"><div class="data-bar-fill" data-width="75" style="background:linear-gradient(90deg,#48bb78,#68d391)"></div></div><div class="data-bar-val">5.7%</div></div>
+        <div class="data-bar-row"><div class="data-bar-label">China</div><div class="data-bar-track"><div class="data-bar-fill" data-width="65" style="background:linear-gradient(90deg,#f6ad55,#fc8181)"></div></div><div class="data-bar-val">4.9%</div></div>
+        <div class="data-bar-row"><div class="data-bar-label">USA</div><div class="data-bar-track"><div class="data-bar-fill" data-width="35" style="background:linear-gradient(90deg,var(--accent-blue),var(--accent-cyan))"></div></div><div class="data-bar-val">2.6%</div></div>
+        <div class="data-bar-row"><div class="data-bar-label">EU</div><div class="data-bar-track"><div class="data-bar-fill" data-width="20" style="background:linear-gradient(90deg,var(--accent-purple),#9f7aea)"></div></div><div class="data-bar-val">1.5%</div></div>
+        <div class="data-bar-row"><div class="data-bar-label">Russia</div><div class="data-bar-track"><div class="data-bar-fill" data-width="42" style="background:linear-gradient(90deg,#e53e3e,#ff6b6b)"></div></div><div class="data-bar-val">3.2%</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="glass-card p-28">
+    <div class="label mb-20">Nuclear States: Estimated Warheads (2024)</div>
+    <div class="data-chart" style="max-width:700px;">
+      <div class="data-bar-row"><div class="data-bar-label">Russia</div><div class="data-bar-track"><div class="data-bar-fill" data-width="100" style="background:linear-gradient(90deg,#e53e3e,#ff6b6b)"></div></div><div class="data-bar-val">~5,889</div></div>
+      <div class="data-bar-row"><div class="data-bar-label">USA</div><div class="data-bar-track"><div class="data-bar-fill" data-width="97" style="background:linear-gradient(90deg,var(--accent-blue),var(--accent-cyan))"></div></div><div class="data-bar-val">~5,550</div></div>
+      <div class="data-bar-row"><div class="data-bar-label">China</div><div class="data-bar-track"><div class="data-bar-fill" data-width="9" style="background:linear-gradient(90deg,#f6ad55,#fc8181)"></div></div><div class="data-bar-val">~500</div></div>
+      <div class="data-bar-row"><div class="data-bar-label">France</div><div class="data-bar-track"><div class="data-bar-fill" data-width="5" style="background:linear-gradient(90deg,var(--accent-purple),#9f7aea)"></div></div><div class="data-bar-val">~290</div></div>
+      <div class="data-bar-row"><div class="data-bar-label">Pakistan</div><div class="data-bar-track"><div class="data-bar-fill" data-width="3.5" style="background:linear-gradient(90deg,var(--accent-green),#68d391)"></div></div><div class="data-bar-val">~170</div></div>
+      <div class="data-bar-row"><div class="data-bar-label">India</div><div class="data-bar-track"><div class="data-bar-fill" data-width="3" style="background:linear-gradient(90deg,#f6ad55,#68d391)"></div></div><div class="data-bar-val">~164</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ COURSEWORK ══════════════ -->
+<section id="coursework" class="page-section">
+  <div class="section-header">
+    <div>
+      <div class="section-number">17 // ACADEMIC</div>
+      <h2 class="section-title">Coursework & Achievements</h2>
+      <div class="section-desc">The formal academic record of an ambitious student</div>
+    </div>
+  </div>
+
+  <div class="section-subtitle">12th Grade — HSC Science Subjects</div>
+  <div class="course-grid mb-40">
+    <div class="glass-card course-card">
+      <div class="course-label">Core Science</div>
+      <div class="course-name">Physics</div>
+      <div class="course-grade">A+</div>
+    </div>
+    <div class="glass-card course-card">
+      <div class="course-label">Core Science</div>
+      <div class="course-name">Mathematics</div>
+      <div class="course-grade">A+</div>
+    </div>
+    <div class="glass-card course-card">
+      <div class="course-label">Core Science</div>
+      <div class="course-name">Chemistry</div>
+      <div class="course-grade">A</div>
+    </div>
+    <div class="glass-card course-card">
+      <div class="course-label">Core Science</div>
+      <div class="course-name">Biology</div>
+      <div class="course-grade">A</div>
+    </div>
+    <div class="glass-card course-card">
+      <div class="course-label">Language</div>
+      <div class="course-name">English (Advanced)</div>
+      <div class="course-grade">A+</div>
+    </div>
+    <div class="glass-card course-card">
+      <div class="course-label">Language</div>
+      <div class="course-name">Bangla</div>
+      <div class="course-grade">A+</div>
+    </div>
+  </div>
+
+  <div class="section-subtitle">Notable Achievements</div>
+  <ul class="achievement-list mb-40">
+    <li>Participated in the National Science Olympiad (Bangladesh), advancing to regional rounds in Physics</li>
+    <li>Authored independent research paper on the comparative analysis of quantum mechanical interpretations</li>
+    <li>Selected for advanced study program at Govt. Debendra College for academic distinction</li>
+    <li>Regular contributor to school science journal with articles on physics and philosophy of science</li>
+    <li>Self-completed MIT OpenCourseWare Physics I and II online modules</li>
+    <li>Completed Khan Academy pre-calculus and calculus curriculum alongside formal schooling</li>
+  </ul>
+
+  <div class="glass-card p-28">
+    <div class="label mb-8">Self-Study Curriculum (Independent)</div>
+    <p style="font-size:12px;color:var(--text-secondary);line-height:1.8;margin-bottom:16px;font-weight:300;">Beyond formal coursework, Tuhin maintains a rigorous self-study curriculum in theoretical physics and mathematics:</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+      <span class="tag">Griffiths — Intro to QM</span>
+      <span class="tag">Halliday/Resnick — Physics</span>
+      <span class="tag green">Feynman Lectures (Vol. I–III)</span>
+      <span class="tag purple">Penrose — Road to Reality</span>
+      <span class="tag orange">Carroll — Spacetime & Geometry</span>
+      <span class="tag">Susskind — Theoretical Minimum</span>
+      <span class="tag green">arXiv preprints (Physics)</span>
+      <span class="tag purple">Weinberg — Dreams of a Final Theory</span>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ EXTRACURRICULAR ══════════════ -->
+<section id="extracurricular" class="page-section">
+  <div class="section-header">
+    <div>
+      <div class="section-number">18 // ACADEMIC</div>
+      <h2 class="section-title">Extracurricular Activities</h2>
+      <div class="section-desc">Beyond the classroom, the whole person</div>
+    </div>
+  </div>
+
+  <div class="topic-grid mb-30">
+    <div class="glass-card topic-card">
+      <div class="topic-card-tag" style="color:var(--accent-green);">Science</div>
+      <div class="topic-card-title">Science Club — Vice President</div>
+      <div class="topic-card-body">Leading the college science club in organizing seminars, experiment demonstrations, and science fairs. Established a physics discussion group meeting weekly to explore topics beyond the curriculum.</div>
+    </div>
+    <div class="glass-card topic-card">
+      <div class="topic-card-tag" style="color:var(--accent-purple);">Intellectual</div>
+      <div class="topic-card-title">Debate Society — Active Member</div>
+      <div class="topic-card-body">Regular participation in parliamentary and competitive debate, focusing on science policy, international relations, and philosophical topics. Debate sharpens the ability to construct and counter arguments rigorously.</div>
+    </div>
+    <div class="glass-card topic-card">
+      <div class="topic-card-tag" style="color:var(--accent-blue);">Writing</div>
+      <div class="topic-card-title">Science & Philosophy Writing</div>
+      <div class="topic-card-body">Regular essays for the college journal and personal blog exploring intersections of physics, philosophy, and geopolitics. Aims to make frontier science accessible to Bengali-speaking audiences.</div>
+    </div>
+    <div class="glass-card topic-card">
+      <div class="topic-card-tag" style="color:var(--accent-orange);">Community</div>
+      <div class="topic-card-title">Science Education Outreach</div>
+      <div class="topic-card-body">Volunteer tutoring in physics and mathematics for junior students. Belief that the duty of learning is to pass it forward — that access to quality science education should not depend on economic background.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ CONTACT ══════════════ -->
+<section id="contact" class="page-section">
+  <div class="section-header">
+    <div>
+      <div class="section-number">19 // CONNECT</div>
+      <h2 class="section-title">Get in Touch</h2>
+      <div class="section-desc">Open to collaborations, discussions, and connections</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <div class="terminal-form mb-30">
+        <div class="terminal-header">
+          <div class="terminal-dot" style="background:#ff5f57"></div>
+          <div class="terminal-dot" style="background:#febc2e"></div>
+          <div class="terminal-dot" style="background:#28c840"></div>
+          <div class="terminal-title">// contact_tuhin.sh</div>
+        </div>
+        <div class="terminal-body">
+          <div class="terminal-line">
+            <span class="terminal-prompt">name$</span>
+            <input class="terminal-input" id="contact-name" type="text" placeholder="Your full name..." autocomplete="off" />
+          </div>
+          <div class="terminal-line">
+            <span class="terminal-prompt">mail$</span>
+            <input class="terminal-input" id="contact-email" type="email" placeholder="your@email.com" autocomplete="off" />
+          </div>
+          <div class="terminal-line">
+            <span class="terminal-prompt">subj$</span>
+            <input class="terminal-input" id="contact-subject" type="text" placeholder="Subject / Topic..." autocomplete="off" />
+          </div>
+          <div class="terminal-line" style="flex-direction:column;align-items:flex-start;">
+            <span class="terminal-prompt">msg$</span>
+            <textarea class="terminal-input" id="contact-msg" placeholder="Your message... (collaboration, question, discussion)" style="margin-top:8px;width:100%"></textarea>
+          </div>
+          <button class="btn-primary" style="margin-top:20px;" onclick="submitContact()">
+            Transmit Message →
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="glass-card p-28 mb-20">
+        <div class="label mb-16">Contact Details</div>
+        <div style="margin-bottom:16px;">
+          <div class="label">Institution</div>
+          <div class="value">Govt. Debendra College, Bangladesh</div>
+        </div>
+        <div style="margin-bottom:16px;">
+          <div class="label">Academic Level</div>
+          <div class="value">12th Grade, Science Division</div>
+        </div>
+        <div>
+          <div class="label">Open For</div>
+          <div style="margin-top:8px;">
+            <span class="tag">Research Collaboration</span>
+            <span class="tag green">Academic Discussion</span>
+            <span class="tag purple">Mentorship</span>
+            <span class="tag orange">Science Communication</span>
+            <span class="tag">Philosophy Debate</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card p-28">
+        <div class="label mb-16">Download CV</div>
+        <button class="btn-outline" style="width:100%;justify-content:center;" onclick="showToast('CV download would be available here')">
+          ↓ Download Résumé (PDF)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="social-links">
+    <a class="social-link" href="#" onclick="showToast('LinkedIn profile coming soon')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-2-2 2 2 0 00-2 2v7h-4v-7a6 6 0 016-6zM2 9h4v12H2z"/><circle cx="4" cy="4" r="2"/></svg>
+      LinkedIn
+    </a>
+    <a class="social-link" href="#" onclick="showToast('GitHub profile coming soon')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 00-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0020 4.77 5.07 5.07 0 0019.91 1S18.73.65 16 2.48a13.38 13.38 0 00-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 005 4.77a5.44 5.44 0 00-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 009 18.13V22"/></svg>
+      GitHub
+    </a>
+    <a class="social-link" href="#" onclick="showToast('ResearchGate profile coming soon')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+      ResearchGate
+    </a>
+    <a class="social-link" href="#" onclick="showToast('Academia.edu profile coming soon')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+      Academia.edu
+    </a>
+  </div>
+</section>
+
+</main><!-- end #main -->
+
+<!-- Toast notification -->
+<div id="toast">// MESSAGE TRANSMITTED</div>
+
+<!-- ═══════════════════════════════════════════════
+   JAVASCRIPT
+═══════════════════════════════════════════════ -->
+<script>
+/* ═══════════════════════════════════════════
+   NAVIGATION
+═══════════════════════════════════════════ */
+function navigate(pageId) {
+  const sections = document.querySelectorAll('.page-section');
+  sections.forEach(s => {
+    s.style.display = 'none';
+    s.classList.remove('active');
+  });
+
+  const target = document.getElementById(pageId);
+  if (target) {
+    target.style.display = 'block';
+    requestAnimationFrame(() => {
+      target.classList.add('active');
+    });
+  }
+
+  const navItems = document.querySelectorAll('.nav-item');
+  navItems.forEach(n => n.classList.remove('active'));
+  const activeNav = document.querySelector(`[data-page="${pageId}"]`);
+  if (activeNav) activeNav.classList.add('active');
+
+  // Scroll to top
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  // Close sidebar on mobile
+  if (window.innerWidth < 900) {
+    document.getElementById('sidebar').classList.remove('open');
+  }
+
+  // Init page-specific content
+  setTimeout(() => {
+    if (pageId === 'skills') animateBars();
+    if (pageId === 'dataviz') animateBars();
+    if (pageId === 'quantum') initQuantumCanvas();
+    if (pageId === 'cosmology') initCosmosCanvas();
+    if (pageId === 'simulations') initSimulations();
+    if (pageId === 'globe') initGlobe();
+  }, 100);
+}
+
+function toggleNav() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+/* ═══════════════════════════════════════════
+   BACKGROUND STARFIELD
+═══════════════════════════════════════════ */
+(function initBg() {
+  const canvas = document.getElementById('bg-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, stars = [], animId;
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+
+  function createStars(n) {
+    stars = [];
+    for (let i = 0; i < n; i++) {
+      stars.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: Math.random() * 1.2,
+        speed: Math.random() * 0.15 + 0.03,
+        opacity: Math.random()
+      });
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    stars.forEach(s => {
+      s.opacity += (Math.random() - 0.5) * 0.015;
+      s.opacity = Math.max(0.05, Math.min(0.8, s.opacity));
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(150,200,255,${s.opacity})`;
+      ctx.fill();
+    });
+    animId = requestAnimationFrame(draw);
+  }
+
+  resize();
+  createStars(220);
+  draw();
+  window.addEventListener('resize', () => { resize(); createStars(220); });
+})();
+
+/* ═══════════════════════════════════════════
+   HERO THREE.JS
+═══════════════════════════════════════════ */
+(function initHero() {
+  if (typeof THREE === 'undefined') return;
+  const canvas = document.getElementById('hero-canvas');
+  const rect = canvas.parentElement.getBoundingClientRect();
+
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(canvas.parentElement.offsetWidth, canvas.parentElement.offsetHeight);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, canvas.parentElement.offsetWidth / canvas.parentElement.offsetHeight, 0.1, 1000);
+  camera.position.z = 5;
+
+  // Particle system
+  const geometry = new THREE.BufferGeometry();
+  const count = 2000;
+  const positions = new Float32Array(count * 3);
+  for (let i = 0; i < count * 3; i++) {
+    positions[i] = (Math.random() - 0.5) * 20;
+  }
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const material = new THREE.PointsMaterial({
+    color: 0x00b4ff,
+    size: 0.04,
+    transparent: true,
+    opacity: 0.5
+  });
+  const particles = new THREE.Points(geometry, material);
+  scene.add(particles);
+
+  // Wireframe sphere (atom-like)
+  const sphereGeo = new THREE.IcosahedronGeometry(1.5, 2);
+  const sphereMat = new THREE.MeshBasicMaterial({ color: 0x00b4ff, wireframe: true, transparent: true, opacity: 0.12 });
+  const sphere = new THREE.Mesh(sphereGeo, sphereMat);
+  sphere.position.set(4, 0, -1);
+  scene.add(sphere);
+
+  // Inner glowing sphere
+  const innerGeo = new THREE.SphereGeometry(0.8, 32, 32);
+  const innerMat = new THREE.MeshBasicMaterial({ color: 0x002244, transparent: true, opacity: 0.9 });
+  const innerSphere = new THREE.Mesh(innerGeo, innerMat);
+  innerSphere.position.copy(sphere.position);
+  scene.add(innerSphere);
+
+  // Orbit rings
+  function addRing(radius, tilt, color) {
+    const ringGeo = new THREE.TorusGeometry(radius, 0.004, 8, 80);
+    const ringMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.5 });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = tilt;
+    ring.position.copy(sphere.position);
+    scene.add(ring);
+    return ring;
+  }
+
+  const ring1 = addRing(1.1, 0, 0x00b4ff);
+  const ring2 = addRing(1.1, Math.PI / 3, 0x00fff0);
+  const ring3 = addRing(1.1, -Math.PI / 3, 0x9b5de5);
+
+  // Electron particles on rings
+  const electronGeo = new THREE.SphereGeometry(0.05, 8, 8);
+  const electronMat = new THREE.MeshBasicMaterial({ color: 0x00fff0 });
+  const electrons = [];
+  for (let i = 0; i < 3; i++) {
+    const e = new THREE.Mesh(electronGeo, electronMat.clone());
+    scene.add(e);
+    electrons.push({ mesh: e, ring: i, angle: i * Math.PI * 2 / 3 });
+  }
+
+  let t = 0;
+  function animate() {
+    requestAnimationFrame(animate);
+    t += 0.008;
+
+    particles.rotation.y = t * 0.05;
+    particles.rotation.x = t * 0.02;
+
+    sphere.rotation.x = t * 0.3;
+    sphere.rotation.y = t * 0.5;
+
+    ring1.rotation.z = t * 0.6;
+    ring2.rotation.z = -t * 0.4;
+    ring3.rotation.z = t * 0.5;
+
+    // Electron positions
+    const ringRadius = 1.1;
+    const base = sphere.position;
+    electrons[0].angle += 0.04;
+    electrons[1].angle += 0.028;
+    electrons[2].angle += 0.033;
+
+    electrons[0].mesh.position.set(
+      base.x + Math.cos(electrons[0].angle) * ringRadius,
+      base.y + Math.sin(electrons[0].angle) * ringRadius * 0,
+      base.z + Math.sin(electrons[0].angle) * ringRadius
+    );
+    electrons[1].mesh.position.set(
+      base.x + Math.cos(electrons[1].angle) * ringRadius * 0.5,
+      base.y + Math.sin(electrons[1].angle) * ringRadius,
+      base.z + Math.cos(electrons[1].angle) * ringRadius * 0.866
+    );
+    electrons[2].mesh.position.set(
+      base.x + Math.cos(electrons[2].angle) * ringRadius * -0.5,
+      base.y + Math.sin(electrons[2].angle) * ringRadius,
+      base.z + Math.cos(electrons[2].angle) * ringRadius * -0.866
+    );
+
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  window.addEventListener('resize', () => {
+    const W = canvas.parentElement.offsetWidth;
+    const H = canvas.parentElement.offsetHeight;
+    renderer.setSize(W, H);
+    camera.aspect = W / H;
+    camera.updateProjectionMatrix();
+  });
+})();
+
+/* ═══════════════════════════════════════════
+   QUOTE ROTATOR
+═══════════════════════════════════════════ */
+const quotes = [
+  { text: "The important thing is not to stop questioning. Curiosity has its own reason for existing.", author: "ALBERT EINSTEIN" },
+  { text: "Philosophy is written in this grand book, the universe, which stands continually open to our gaze.", author: "GALILEO GALILEI" },
+  { text: "The cosmos is within us. We are made of star-stuff.", author: "CARL SAGAN" },
+  { text: "In politics, stupidity is not a handicap.", author: "NAPOLEON BONAPARTE" },
+  { text: "God does not play dice with the universe.", author: "ALBERT EINSTEIN" },
+  { text: "Science is not only compatible with spirituality; it is a profound source of spirituality.", author: "CARL SAGAN" },
+  { text: "The measure of intelligence is the ability to change.", author: "ALBERT EINSTEIN" },
+  { text: "Those who cannot remember the past are condemned to repeat it.", author: "GEORGE SANTAYANA" },
+  { text: "We are all connected; to each other, biologically. To the earth, chemically. To the rest of the universe atomically.", author: "NEIL DEGRASSE TYSON" },
+  { text: "Equipped with his five senses, man explores the universe around him and calls the adventure science.", author: "EDWIN HUBBLE" }
+];
+
+let quoteIndex = 0;
+function rotateQuote() {
+  const textEl = document.getElementById('quote-text');
+  const authorEl = document.getElementById('quote-author');
+  if (!textEl) return;
+  quoteIndex = (quoteIndex + 1) % quotes.length;
+  textEl.style.opacity = 0;
+  authorEl.style.opacity = 0;
+  setTimeout(() => {
+    textEl.textContent = `"${quotes[quoteIndex].text}"`;
+    authorEl.textContent = `— ${quotes[quoteIndex].author}`;
+    textEl.style.transition = 'opacity 0.6s';
+    authorEl.style.transition = 'opacity 0.6s';
+    textEl.style.opacity = 1;
+    authorEl.style.opacity = 1;
+  }, 400);
+}
+setInterval(rotateQuote, 6000);
+
+/* ═══════════════════════════════════════════
+   SKILL BARS ANIMATION
+═══════════════════════════════════════════ */
+function animateBars() {
+  document.querySelectorAll('.skill-bar-fill, .data-bar-fill').forEach(bar => {
+    const w = bar.dataset.width || bar.getAttribute('data-width');
+    if (w) {
+      bar.style.width = '0';
+      setTimeout(() => { bar.style.width = w + '%'; }, 100);
+    }
+  });
+}
+
+/* ═══════════════════════════════════════════
+   QUANTUM WAVE CANVAS
+═══════════════════════════════════════════ */
+function initQuantumCanvas() {
+  const canvas = document.getElementById('quantum-canvas');
+  if (!canvas || canvas._init) return;
+  canvas._init = true;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width = canvas.parentElement.offsetWidth;
+  const H = canvas.height;
+  let t = 0;
+
+  function drawWave() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(7,13,20,0.3)';
+    ctx.fillRect(0, 0, W, H);
+
+    // Probability density wave
+    const gradient = ctx.createLinearGradient(0, 0, W, 0);
+    gradient.addColorStop(0, 'rgba(0,180,255,0)');
+    gradient.addColorStop(0.5, 'rgba(0,180,255,0.8)');
+    gradient.addColorStop(1, 'rgba(0,180,255,0)');
+
+    ctx.beginPath();
+    for (let x = 0; x < W; x++) {
+      const k = 0.04;
+      const omega = 0.06;
+      const sigma = W / 4;
+      const x0 = W / 2 + Math.sin(t * 0.5) * W * 0.15;
+      const envelope = Math.exp(-0.5 * Math.pow((x - x0) / sigma, 2));
+      const wave = Math.cos(k * x - omega * t);
+      const y = H / 2 - envelope * wave * (H * 0.35);
+      x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = gradient;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Probability density |ψ|²
+    ctx.beginPath();
+    for (let x = 0; x < W; x++) {
+      const sigma = W / 4;
+      const x0 = W / 2 + Math.sin(t * 0.5) * W * 0.15;
+      const envelope = Math.exp(-0.5 * Math.pow((x - x0) / sigma, 2));
+      const y = H - 20 - envelope * (H * 0.2);
+      x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = 'rgba(0,255,157,0.5)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    t += 0.04;
+    requestAnimationFrame(drawWave);
+  }
+  drawWave();
+}
+
+/* ═══════════════════════════════════════════
+   COSMOS CANVAS
+═══════════════════════════════════════════ */
+function initCosmosCanvas() {
+  const canvas = document.getElementById('cosmos-canvas');
+  if (!canvas || canvas._init) return;
+  canvas._init = true;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width = canvas.parentElement.offsetWidth;
+  const H = canvas.height;
+
+  const nodes = Array.from({ length: 80 }, () => ({
+    x: Math.random() * W,
+    y: Math.random() * H,
+    vx: (Math.random() - 0.5) * 0.2,
+    vy: (Math.random() - 0.5) * 0.2,
+    r: Math.random() * 2 + 0.5,
+    brightness: Math.random()
+  }));
+
+  function drawCosmos() {
+    ctx.fillStyle = 'rgba(7,13,20,0.12)';
+    ctx.fillRect(0, 0, W, H);
+
+    nodes.forEach(n => {
+      n.x += n.vx; n.y += n.vy;
+      if (n.x < 0 || n.x > W) n.vx *= -1;
+      if (n.y < 0 || n.y > H) n.vy *= -1;
+    });
+
+    // Draw filaments
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const dx = nodes[j].x - nodes[i].x;
+        const dy = nodes[j].y - nodes[i].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 100) {
+          ctx.beginPath();
+          ctx.moveTo(nodes[i].x, nodes[i].y);
+          ctx.lineTo(nodes[j].x, nodes[j].y);
+          ctx.strokeStyle = `rgba(0,180,255,${(1 - dist / 100) * 0.15})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Draw nodes
+    nodes.forEach(n => {
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(150,220,255,${n.brightness * 0.8})`;
+      ctx.fill();
+    });
+
+    requestAnimationFrame(drawCosmos);
+  }
+  drawCosmos();
+}
+
+/* ═══════════════════════════════════════════
+   SIMULATIONS
+═══════════════════════════════════════════ */
+function initSimulations() {
+  initDoubleSlitCanvas();
+  initNBodyCanvas();
+  initPendulumCanvas();
+}
+
+function initDoubleSlitCanvas() {
+  const canvas = document.getElementById('slit-canvas');
+  if (!canvas || canvas._init) return;
+  canvas._init = true;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width = canvas.parentElement.offsetWidth;
+  const H = canvas.height;
+  let t = 0;
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#070d14';
+    ctx.fillRect(0, 0, W, H);
+
+    const slitY1 = H * 0.38;
+    const slitY2 = H * 0.62;
+    const slitX = W * 0.3;
+
+    // Interference pattern on right
+    for (let y = 0; y < H; y++) {
+      const d1 = Math.sqrt(Math.pow(W - slitX, 2) + Math.pow(y - slitY1, 2));
+      const d2 = Math.sqrt(Math.pow(W - slitX, 2) + Math.pow(y - slitY2, 2));
+      const phase = (d1 - d2) * 0.18 + t;
+      const intensity = Math.pow(Math.cos(phase), 2);
+      const alpha = intensity * 0.7;
+      ctx.fillStyle = `rgba(0,180,255,${alpha})`;
+      ctx.fillRect(W * 0.7, y, W * 0.3, 1);
+    }
+
+    // Source waves
+    ctx.strokeStyle = 'rgba(0,255,157,0.4)';
+    ctx.lineWidth = 1;
+    for (let r = 10; r < W * 0.35; r += 25) {
+      const phase = r - t * 15;
+      const alpha = Math.max(0, 0.4 - r / (W * 0.35) * 0.4);
+      ctx.beginPath();
+      ctx.arc(20, H / 2, r, -Math.PI / 2.5, Math.PI / 2.5);
+      ctx.strokeStyle = `rgba(0,255,157,${alpha})`;
+      ctx.stroke();
+    }
+
+    // Barrier
+    ctx.fillStyle = '#1a2a3a';
+    ctx.fillRect(slitX - 4, 0, 8, slitY1 - 15);
+    ctx.fillRect(slitX - 4, slitY1 + 15, 8, slitY2 - slitY1 - 30);
+    ctx.fillRect(slitX - 4, slitY2 + 15, 8, H - slitY2 - 15);
+
+    // Slit labels
+    ctx.fillStyle = 'rgba(0,180,255,0.6)';
+    ctx.font = '10px monospace';
+    ctx.fillText('slit 1', slitX + 10, slitY1 + 4);
+    ctx.fillText('slit 2', slitX + 10, slitY2 + 4);
+
+    t += 0.05;
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+function initNBodyCanvas() {
+  const canvas = document.getElementById('nbody-canvas');
+  if (!canvas || canvas._init) return;
+  canvas._init = true;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width = canvas.parentElement.offsetWidth;
+  const H = canvas.height;
+  const G = 0.5;
+  const bodies = Array.from({ length: 6 }, (_, i) => ({
+    x: W / 2 + Math.cos(i * Math.PI / 3) * 60,
+    y: H / 2 + Math.sin(i * Math.PI / 3) * 60,
+    vx: -Math.sin(i * Math.PI / 3) * 1.2,
+    vy: Math.cos(i * Math.PI / 3) * 1.2,
+    m: Math.random() * 3 + 1,
+    trail: []
+  }));
+
+  function draw() {
+    ctx.fillStyle = 'rgba(7,13,20,0.15)';
+    ctx.fillRect(0, 0, W, H);
+
+    bodies.forEach((b, i) => {
+      let ax = 0, ay = 0;
+      bodies.forEach((other, j) => {
+        if (i === j) return;
+        const dx = other.x - b.x;
+        const dy = other.y - b.y;
+        const r = Math.max(Math.sqrt(dx * dx + dy * dy), 20);
+        const f = G * other.m / (r * r);
+        ax += f * dx / r;
+        ay += f * dy / r;
+      });
+      b.vx += ax; b.vy += ay;
+      b.x += b.vx; b.y += b.vy;
+      if (b.x < 0 || b.x > W) b.vx *= -0.9;
+      if (b.y < 0 || b.y > H) b.vy *= -0.9;
+      b.x = Math.max(5, Math.min(W - 5, b.x));
+      b.y = Math.max(5, Math.min(H - 5, b.y));
+
+      b.trail.push({ x: b.x, y: b.y });
+      if (b.trail.length > 40) b.trail.shift();
+
+      // Draw trail
+      if (b.trail.length > 1) {
+        ctx.beginPath();
+        ctx.moveTo(b.trail[0].x, b.trail[0].y);
+        b.trail.forEach(p => ctx.lineTo(p.x, p.y));
+        ctx.strokeStyle = `hsla(${i * 60 + 180},80%,60%,0.3)`;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      // Draw body
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.m + 2, 0, Math.PI * 2);
+      ctx.fillStyle = `hsla(${i * 60 + 180},80%,70%,0.9)`;
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+function initPendulumCanvas() {
+  const canvas = document.getElementById('pendulum-canvas');
+  if (!canvas || canvas._init) return;
+  canvas._init = true;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width = canvas.parentElement.offsetWidth;
+  const H = canvas.height;
+  const count = 15;
+  const pendulums = Array.from({ length: count }, (_, i) => {
+    const L = 80 + i * 5;
+    return { L, angle: Math.PI / 6, omega: 0, period: 2 * Math.PI * Math.sqrt(L / 980) };
+  });
+  let t = 0;
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#070d14';
+    ctx.fillRect(0, 0, W, H);
+
+    const pivotY = 20;
+    const spacing = W / (count + 1);
+
+    pendulums.forEach((p, i) => {
+      const phase = (2 * Math.PI / p.period) * t;
+      const angle = (Math.PI / 5) * Math.cos(phase);
+      const px = spacing * (i + 1);
+      const bx = px + Math.sin(angle) * p.L;
+      const by = pivotY + Math.cos(angle) * p.L;
+      const hue = 180 + i * 12;
+
+      ctx.beginPath();
+      ctx.moveTo(px, pivotY);
+      ctx.lineTo(bx, by);
+      ctx.strokeStyle = `hsla(${hue},70%,55%,0.5)`;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(bx, by, 5, 0, Math.PI * 2);
+      ctx.fillStyle = `hsla(${hue},80%,65%,0.9)`;
+      ctx.fill();
+
+      // Pivot
+      ctx.beginPath();
+      ctx.arc(px, pivotY, 2, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,180,255,0.5)';
+      ctx.fill();
+    });
+
+    t += 0.016;
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+/* ═══════════════════════════════════════════
+   GLOBE (THREE.JS)
+═══════════════════════════════════════════ */
+function initGlobe() {
+  const wrap = document.getElementById('globe-canvas-wrap');
+  const canvas = document.getElementById('globe-canvas');
+  if (!wrap || !canvas || canvas._init || typeof THREE === 'undefined') return;
+  canvas._init = true;
+
+  const W = wrap.offsetWidth;
+  const H = wrap.offsetHeight;
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(W, H);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, W / H, 0.1, 100);
+  camera.position.z = 3.5;
+
+  // Globe
+  const geoSphere = new THREE.SphereGeometry(1, 48, 48);
+  const matGlobe = new THREE.MeshBasicMaterial({ color: 0x030d18 });
+  const globe = new THREE.Mesh(geoSphere, matGlobe);
+  scene.add(globe);
+
+  // Wireframe over it
+  const wireGeo = new THREE.SphereGeometry(1.01, 24, 24);
+  const wireMat = new THREE.MeshBasicMaterial({ color: 0x00b4ff, wireframe: true, transparent: true, opacity: 0.08 });
+  scene.add(new THREE.Mesh(wireGeo, wireMat));
+
+  // Atmosphere glow
+  const atmGeo = new THREE.SphereGeometry(1.12, 32, 32);
+  const atmMat = new THREE.MeshBasicMaterial({ color: 0x003366, transparent: true, opacity: 0.25, side: THREE.FrontSide });
+  scene.add(new THREE.Mesh(atmGeo, atmMat));
+
+  // Hot spots (lat/lon -> 3D)
+  const spots = [
+    { lat: 23.8, lon: 90.4, label: 'Bangladesh', color: 0x00ff9d },
+    { lat: 38.9, lon: -77, label: 'Washington DC', color: 0x00b4ff },
+    { lat: 55.7, lon: 37.6, label: 'Moscow', color: 0xe53e3e },
+    { lat: 39.9, lon: 116.4, label: 'Beijing', color: 0xf6ad55 },
+    { lat: 51.5, lon: -0.1, label: 'London', color: 0x9b5de5 },
+    { lat: 35.7, lon: 139.7, label: 'Tokyo', color: 0xff6b35 }
+  ];
+
+  spots.forEach(s => {
+    const phi = (90 - s.lat) * (Math.PI / 180);
+    const theta = (s.lon + 180) * (Math.PI / 180);
+    const x = Math.sin(phi) * Math.cos(theta);
+    const y = Math.cos(phi);
+    const z = Math.sin(phi) * Math.sin(theta);
+    const dotGeo = new THREE.SphereGeometry(0.025, 8, 8);
+    const dotMat = new THREE.MeshBasicMaterial({ color: s.color });
+    const dot = new THREE.Mesh(dotGeo, dotMat);
+    dot.position.set(x, y, z);
+    globe.add(dot);
+  });
+
+  // Stars background
+  const starsGeo = new THREE.BufferGeometry();
+  const starPositions = new Float32Array(3000);
+  for (let i = 0; i < 3000; i++) starPositions[i] = (Math.random() - 0.5) * 100;
+  starsGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+  scene.add(new THREE.Points(starsGeo, new THREE.PointsMaterial({ color: 0x8888bb, size: 0.06, transparent: true, opacity: 0.6 })));
+
+  // Mouse drag
+  let isDragging = false, prevX = 0, prevY = 0, rotX = 0.4, rotY = 0;
+  canvas.addEventListener('mousedown', e => { isDragging = true; prevX = e.clientX; prevY = e.clientY; });
+  window.addEventListener('mousemove', e => {
+    if (!isDragging) return;
+    rotY += (e.clientX - prevX) * 0.005;
+    rotX += (e.clientY - prevY) * 0.005;
+    prevX = e.clientX; prevY = e.clientY;
+  });
+  window.addEventListener('mouseup', () => { isDragging = false; });
+
+  function animate() {
+    requestAnimationFrame(animate);
+    if (!isDragging) rotY += 0.003;
+    globe.rotation.y = rotY;
+    globe.rotation.x = rotX;
+    renderer.render(scene, camera);
+  }
+  animate();
+}
+
+/* ═══════════════════════════════════════════
+   CONTACT FORM
+═══════════════════════════════════════════ */
+function submitContact() {
+  const name = document.getElementById('contact-name').value.trim();
+  const email = document.getElementById('contact-email').value.trim();
+  const msg = document.getElementById('contact-msg').value.trim();
+  if (!name || !email || !msg) {
+    showToast('// ERROR: All fields required');
+    return;
+  }
+  document.getElementById('contact-name').value = '';
+  document.getElementById('contact-email').value = '';
+  document.getElementById('contact-subject').value = '';
+  document.getElementById('contact-msg').value = '';
+  showToast('// MESSAGE TRANSMITTED SUCCESSFULLY');
+}
+
+/* ═══════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════ */
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+/* ═══════════════════════════════════════════
+   INIT ON LOAD
+═══════════════════════════════════════════ */
+window.addEventListener('load', () => {
+  // Ensure home is visible
+  navigate('home');
+
+  // Handle URL hash
+  const hash = window.location.hash.replace('#', '');
+  if (hash && document.getElementById(hash)) navigate(hash);
+});
+
+window.addEventListener('hashchange', () => {
+  const hash = window.location.hash.replace('#', '');
+  if (hash && document.getElementById(hash)) navigate(hash);
+});
+</script>
+</body>
+</html>
